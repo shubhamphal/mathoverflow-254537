@@ -1,0 +1,142 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+version: "v0.4"
+
+project:
+  name: "A Codimension-Two Obstruction to Invariant Tripartite Tensors in Unitary Irreducible Representations (MathOverflow 254537)"
+  description: >-
+    Unconditional, completely self-contained Lean 4 negative resolution of
+    MathOverflow question 254537 (Mark Van Raamsdonk, November 12, 2016;
+    revised September 21, 2018) and the tripartite unitary representation
+    dimension sufficiency question following Corollary 3.6 of Bryan,
+    Leutheusser, Reichstein, and Van Raamsdonk (Quantum 3, 115, 2019), with
+    companion AMS LaTeX paper in paper/mathoverflow_254537.tex. Proves that for
+    every integer n >= 3 and every subgroup H <= U(n) x U(n) x U(n^2 - 2)
+    (even without assuming closedness), the three restricted standard
+    representations cannot all be irreducible and admit a nonzero H-invariant
+    tripartite tensor (Mathoverflow254537.not_realizable_codim_two), disproving
+    sufficiency of both the squared locally maximally entangled (LME) dimension
+    criterion (Mathoverflow254537.mathoverflow_254537, beginning at (3, 3, 7))
+    and the verbatim unsquared-gcd criterion
+    (Mathoverflow254537.mathoverflow_254537_unsquared, including strict
+    counterexamples for all n >= 4 such as (4, 4, 14) and (5, 5, 23)), together
+    with sharpness at (2, 2, 2), (n, n, n^2), and (n, n, n^2 - 1) and the
+    complete classification Realizable 3 3 c <-> c != 7 for 1 <= c <= 9
+    (Mathoverflow254537.realizable_three_three_iff, including explicit
+    icosahedral A_5 realizations for c = 4 and c = 5).
+  authors:
+    - "Shubham Milind Phal"
+    - "Gemini (Google DeepMind)"
+  license: "Apache-2.0"
+  responsible_maintainers:
+    - "Shubham Milind Phal"
+
+classification:
+  arxiv: ["math.RT", "math.GR", "quant-ph"]
+  msc2020: ["20C15", "22E46", "81P40", "15A30"]
+
+sources:
+  - title: "A Codimension-Two Obstruction to Invariant Tripartite Tensors in Unitary Irreducible Representations"
+    authors:
+      - "Shubham Milind Phal"
+      - "Gemini (Google DeepMind)"
+    type: "original-proof"
+    location: "paper/mathoverflow_254537.tex"
+    relationship: "other"
+    note: "Complete, self-contained unconditional proof of the universal codimension-two obstruction excluding (n, n, n^2 - 2) for all n >= 3 (disproving both the squared LME sufficiency criterion and the unsquared MathOverflow 254537 criterion), sharpness at (2, 2, 2), (n, n, n^2), and (n, n, n^2 - 1), and the complete classification of (3, 3, c) for 1 <= c <= 9 (correcting a remark on p. 22 of Quantum 3, 115, 2019), accompanied by paper/mathoverflow_254537.tex and paper/mathoverflow_254537.pdf."
+    license: "Apache-2.0"
+    author_endorsement: "participated"
+  - title: "Possible dimensions for triples of unitary irreducible representations whose tensor product contains the identity"
+    contributors:
+      - name: "Mark Van Raamsdonk"
+        role: "problem-proposer"
+    id: "https://mathoverflow.net/questions/254537"
+    type: "web post"
+    location: "https://mathoverflow.net/questions/254537"
+    relationship: "background"
+    note: "Original MathOverflow question 254537 posed by Mark Van Raamsdonk (user Mark) on November 12, 2016 and revised on January 18 and September 21, 2018, asking which triples of positive integers occur as dimensions of three unitary irreducible representations whose tensor product contains a nonzero invariant vector and whether the LME dimension inequality is sufficient in general."
+    license: "CC-BY-SA-4.0"
+    author_endorsement: "not-contacted"
+  - title: "Locally Maximally Entangled States of Multipart Quantum Systems"
+    authors:
+      - "Jim Bryan"
+      - "Samuel Leutheusser"
+      - "Zinovy Reichstein"
+      - "Mark Van Raamsdonk"
+    id: "https://doi.org/10.22331/q-2019-01-06-115"
+    type: "article"
+    location: "https://doi.org/10.22331/q-2019-01-06-115"
+    relationship: "background"
+    note: "Quantum 3 (2019), 115 (arXiv:1801.03508), Theorem 1.1 and Corollary 3.6 (with following discussion on pp. 21-22), formulating the squared tripartite LME dimension inequality linked in MathOverflow question 254537."
+    license: "CC-BY-4.0"
+    author_endorsement: "not-contacted"
+
+environment:
+  language: "lean4"
+  language_version: "leanprover/lean4:v4.35.0-rc2"
+  build_command: "lake build"
+  dependencies:
+    - name: "mathlib"
+      url: "https://github.com/leanprover-community/mathlib4"
+      version: "v4.35.0-rc2"
+
+automation:
+  methods:
+    - method: "agent"
+      models: ["Gemini"]
+      framework: "Google DeepMind multi-agent proving harness"
+      tool_setup: "Gemini multi-agent system discovering the universal codimension-two obstruction via low-dimension orthogonal trapping and a faithful embedding of the right-stabilizer star-algebra into M_2(C), constructing all sharpness and (3, 3, c) realizations (including the explicit icosahedral A_5 decomposition 3 x 3' = 4 + 5), and formalizing the complete proof in Mathoverflow254537.lean with independent referee and comparator verification and companion AMS LaTeX paper authoring."
+      cost:
+        wall_time: "approximately 3 hours end-to-end"
+        spend_usd: "not tracked"
+        hardware: "cloud compute"
+      prompting_notes: "Problem sourced from MathOverflow question 254537 (Mark Van Raamsdonk, 2016/2018) and Bryan, Leutheusser, Reichstein, and Van Raamsdonk (Quantum 3, 115, 2019); formalized in a single 6,367-line module over 7 selective non-deprecated Mathlib imports without sorry, custom axioms, computational reflection, or heartbeat overrides."
+  spend_usd: "not tracked"
+  notes: "Human author directed problem selection, prior-art verification, and submission review; Gemini agents discovered and formalized the proof in Mathoverflow254537.lean and authored paper/mathoverflow_254537.tex."
+
+fidelity:
+  divergences: "none known"
+
+review:
+  status: "self-assessed"
+  reviewers:
+    - "Shubham Milind Phal"
+  notes: "Verified via the Lean 4 kernel and official comparator against an 89-line pure-Mathlib Challenge.lean across all seven exported theorems (zero sorry, zero computational reflection, zero heartbeat overrides, strictly standard axioms propext, Classical.choice, Quot.sound), verbatim statement-fidelity audit against MathOverflow question 254537 and Quantum 3 (2019), 115, independent numerical and matrix verification of all dimension tables and explicit finite-group representations (including all 60 elements of the icosahedral group G_60 and both irreducible summands W_4 and W_5), and programmatic declaration and line-number alignment check against paper/mathoverflow_254537.tex."
+
+alignment:
+  namespace: "Mathoverflow254537"
+  statements:
+    - source: "Theorem 1.2 (paper/mathoverflow_254537.tex); universal codimension-two obstruction excluding (n, n, n^2 - 2) for all n >= 3"
+      lean: "Mathoverflow254537.not_realizable_codim_two"
+      module: "Mathoverflow254537"
+      status: "proved"
+      note: "Proves that for every n >= 3 there is no subgroup H <= U(n) x U(n) x U(n^2 - 2) (not even assumed closed) whose three factor representations are all irreducible and admit a nonzero H-invariant tripartite tensor."
+    - source: "Corollary 1.3(1) (paper/mathoverflow_254537.tex); negative resolution of MathOverflow question 254537 (squared LME dimension criterion of Quantum 3, 115, 2019)"
+      lean: "Mathoverflow254537.mathoverflow_254537"
+      module: "Mathoverflow254537"
+      status: "proved"
+      note: "Disproves sufficiency of dimensionCriterion a b c for closed-subgroup tripartite irreducible unitary realization (witnessed with strict inequality by (3, 3, 7))."
+    - source: "Corollary 1.3(2) (paper/mathoverflow_254537.tex); negative resolution of MathOverflow question 254537 (verbatim unsquared-gcd dimension criterion)"
+      lean: "Mathoverflow254537.mathoverflow_254537_unsquared"
+      module: "Mathoverflow254537"
+      status: "proved"
+      note: "Disproves sufficiency of unsquaredDimensionCriterion a b c for Realizable a b c (witnessed with strict inequality by the all-prime triple (5, 5, 23), and by all (n, n, n^2 - 2) for n >= 4)."
+    - source: "Theorem 1.4(1) (paper/mathoverflow_254537.tex); sharpness of n >= 3 via realization of (2, 2, 2)"
+      lean: "Mathoverflow254537.realizable_two_two_two"
+      module: "Mathoverflow254537"
+      status: "proved"
+      note: "Proves Realizable 2 2 2 via an explicit subgroup of U(2) isomorphic to S_3."
+    - source: "Theorem 1.4(2) (paper/mathoverflow_254537.tex); adjacent codimension-zero realizability of (n, n, n^2)"
+      lean: "Mathoverflow254537.realizable_codim_zero"
+      module: "Mathoverflow254537"
+      status: "proved"
+      note: "Proves Realizable n n (n^2) for every n >= 1 via U(n) x U(n)."
+    - source: "Theorem 1.4(3) (paper/mathoverflow_254537.tex); adjacent codimension-one realizability of (n, n, n^2 - 1)"
+      lean: "Mathoverflow254537.realizable_codim_one"
+      module: "Mathoverflow254537"
+      status: "proved"
+      note: "Proves Realizable n n (n^2 - 1) for every n >= 2 via the irreducible unitary adjoint action of U(n) on traceless n x n matrices."
+    - source: "Theorem 1.4(4) (paper/mathoverflow_254537.tex); complete classification of (3, 3, c) for 1 <= c <= 9"
+      lean: "Mathoverflow254537.realizable_three_three_iff"
+      module: "Mathoverflow254537"
+      status: "proved"
+      note: "Proves that for all 1 <= c <= 9, Realizable 3 3 c holds if and only if c != 7, including explicit icosahedral A_5 <= SO(3) x SO(3) realizations for c = 4 and c = 5."

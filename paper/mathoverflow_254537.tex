@@ -1,0 +1,1368 @@
+\documentclass[11pt,reqno]{amsart}
+
+\usepackage[margin=1in,footskip=24pt]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs}
+\usepackage{enumitem}
+\usepackage[expansion=false]{microtype}
+\usepackage[hidelinks,bookmarks=false]{hyperref}
+
+\raggedbottom
+\allowdisplaybreaks
+
+\numberwithin{equation}{section}
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\CC}{\mathbb{C}}
+\newcommand{\RR}{\mathbb{R}}
+\newcommand{\ZZ}{\mathbb{Z}}
+\newcommand{\tr}{\mathrm{tr}}
+\newcommand{\rk}{\mathrm{rank}}
+\newcommand{\im}{\mathrm{im}}
+\newcommand{\spn}{\mathrm{span}}
+\newcommand{\Ad}{\mathrm{Ad}}
+\newcommand{\SL}{\mathrm{SL}}
+\newcommand{\SU}{\mathrm{SU}}
+\newcommand{\SO}{\mathrm{SO}}
+\newcommand{\GL}{\mathrm{GL}}
+\newcommand{\Sym}{\mathrm{Sym}}
+\newcommand{\Fin}{\mathrm{Fin}}
+\newcommand{\sll}{\mathfrak{sl}}
+\newcommand{\TP}{\mathsf{T}}
+
+\DeclareRobustCommand{\leandecl}[1]{\texttt{\allowbreak #1}}
+
+\title[A Codimension-Two Obstruction to Invariant Tripartite Tensors]{A
+  Codimension-Two Obstruction to Invariant Tripartite Tensors in Unitary
+  Irreducible Representations}
+
+\author{Shubham Milind Phal}
+\author{Gemini (Google DeepMind)}
+
+\subjclass[2020]{Primary 20C15, 22E46; Secondary 81P40, 15A30}
+\keywords{Unitary irreducible representations, tensor product decompositions,
+  locally maximally entangled states, compact groups, codimension-two
+  obstruction, icosahedral group, formal verification, Lean 4}
+
+\begin{document}
+
+\begin{abstract}
+A question posed by Mark Van Raamsdonk on MathOverflow (question 254537,
+2016; revised 2018) and discussed alongside Corollary~3.6 of Bryan,
+Leutheusser, Reichstein, and Van Raamsdonk (\emph{Quantum} \textbf{3}, 115,
+2019) asks whether every triple $(a, b, c)$ of positive integers satisfying
+the tripartite locally maximally entangled (LME) dimension inequality
+\[
+  a^2 + b^2 + c^2 + \gcd(a, b, c)^2
+  \le a b c + \gcd(a, b)^2 + \gcd(a, c)^2 + \gcd(b, c)^2
+\]
+(or its stronger unsquared variant in the 2018 MathOverflow revision) arises
+as the triple of dimensions of irreducible unitary representations of a
+compact group whose tensor product contains a nonzero invariant vector. We
+answer both versions in the negative by proving an unconditional
+codimension-two obstruction: for every integer $n \ge 3$ and every group $G$
+with irreducible unitary representations $V_1, V_2, V_3$ of dimensions
+$n, n, n^2 - 2$, the invariant subspace $(V_1 \otimes V_2 \otimes V_3)^G$ is
+zero. Every triple $(n, n, n^2 - 2)$ with $n \ge 3$ satisfies the squared
+criterion strictly with slack $n^2 - 4 + \gcd(n, 2)^2 \ge 6$, beginning at
+$(3, 3, 7)$, and every triple with $n \ge 4$ satisfies the unsquared
+criterion strictly with slack $n - 4 + \gcd(n, 2) \ge 2$, including
+$(4, 4, 14)$ and the all-prime triple $(5, 5, 23)$. Both thresholds are
+sharp: $(2, 2, 2)$ is realized by $S_3$, $(n, n, n^2)$ by $U(n) \times U(n)$
+for all $n \ge 1$, and $(n, n, n^2 - 1)$ by the adjoint action of $U(n)$ on
+$\sll_n(\CC)$ for all $n \ge 2$. Finally, for $1 \le c \le 9$ we prove that
+$(3, 3, c)$ is realizable if and only if $c \ne 7$, giving explicit finite-
+and compact-group constructions for all eight realizable values (including
+the icosahedral decomposition $3 \otimes 3' \cong 4 \oplus 5$ over $A_5$)
+and correcting an unproved remark on page~22 of Bryan, Leutheusser,
+Reichstein, and Van Raamsdonk (2019). All results are formally verified from
+first principles in Lean~4 over Mathlib without custom axioms.
+\end{abstract}
+
+\maketitle
+
+\section{Introduction and main results}\label{sec:intro}
+
+Let $\mathcal{H} = \mathcal{H}_1 \otimes \mathcal{H}_2 \otimes \mathcal{H}_3$
+be a tripartite complex Hilbert space of dimension $a \times b \times c$ with
+$a, b, c \ge 1$. A nonzero vector $v \in \mathcal{H}$ is \emph{locally
+maximally entangled} (LME) if its three single-party reduced density
+operators are proportional to the identity matrices $I_a, I_b, I_c$,
+respectively. By the Kempf--Ness theorem~\cite{KempfNess1979} (see also
+Walter, Doran, Gross, and Christandl~\cite{WDGC2013} and Bryan, Reichstein,
+and Van Raamsdonk~\cite{BRVR2018}), LME states correspond to the polystable
+locus for the action of $\SL_a(\CC) \times \SL_b(\CC) \times \SL_c(\CC)$ on
+$\mathcal{H}$. A natural representation-theoretic source of LME states is
+furnished by Schur's lemma: whenever $H \le U(a) \times U(b) \times U(c)$ is
+a subgroup whose three coordinate projections act irreducibly on $\CC^a$,
+$\CC^b$, and $\CC^c$, every nonzero $H$-invariant tensor
+$v \in (\CC^a \otimes \CC^b \otimes \CC^c)^H$ is automatically LME, since
+each single-party reduced density operator is a nonzero positive
+semidefinite $H$-intertwiner and therefore equals $\|v\|^2 / d_j$ times the
+identity on $\mathcal{H}_j$.
+
+In~\cite[Theorem~1.1 and Corollary~3.6]{BLRVR2019}, Bryan, Leutheusser,
+Reichstein, and Van Raamsdonk established a closed-form numerical criterion
+for the existence of LME states in tripartite systems of dimensions
+$(a, b, c)$ with $\min(a, b, c) \le 3$, showing in particular that the
+dimension inequality
+\begin{equation}\label{eq:crit-sq}
+  a^2 + b^2 + c^2 + \gcd(a, b, c)^2
+  \le a b c + \gcd(a, b)^2 + \gcd(a, c)^2 + \gcd(b, c)^2
+\end{equation}
+is necessary and sufficient for $\mathcal{H}_{\mathrm{LME}} \ne \emptyset$
+throughout that range (including all triples $(3, 3, c)$ with
+$1 \le c \le 9$). On MathOverflow~\cite{MO254537} (posed by Mark Van
+Raamsdonk under the username \texttt{Mark} on November~12, 2016, and revised
+on January~18 and September~21, 2018) and in the discussion immediately
+following~\cite[Corollary~3.6, pp.~21--22]{BLRVR2019}, the question was
+raised whether~\eqref{eq:crit-sq}---or the stronger unsquared variant stated
+in the 2018 revision of~\cite{MO254537},
+\begin{equation}\label{eq:crit-un}
+  a^2 + b^2 + c^2 + \gcd(a, b, c)
+  \le a b c + \gcd(a, b) + \gcd(a, c) + \gcd(b, c),
+\end{equation}
+which holds with sufficiency when $\min(a, b, c) = 2$---is sufficient in
+general for $(a, b, c)$ to be \emph{realizable} by three irreducible unitary
+representations in the following sense.
+
+\begin{definition}[{Realizability; \leandecl{Mathoverflow254537.Realizable}}]\label{def:realizable}
+For positive integers $a, b, c$, we say that $(a, b, c)$ is
+\emph{realizable} if there exists a closed subgroup
+$H \le U(a) \times U(b) \times U(c)$ such that the three restricted standard
+representations $\rho_a, \rho_b, \rho_c$ of $H$ on $\CC^a$, $\CC^b$, and
+$\CC^c$ are irreducible and there exists a nonzero vector
+$v \in (\CC^a \otimes \CC^b) \otimes \CC^c$ satisfying
+$((\rho_a(h) \otimes \rho_b(h)) \otimes \rho_c(h))(v) = v$ for all $h \in H$.
+\end{definition}
+
+Because $U(a) \times U(b) \times U(c)$ is compact, a triple $(a, b, c)$ is
+realizable in the sense of Definition~\ref{def:realizable} if and only if
+some compact topological group $K$ admits continuous irreducible unitary
+representations of dimensions $a, b, c$ whose tensor product possesses a
+nonzero $K$-invariant vector: passing to the joint image of $K$ in
+$U(a) \times U(b) \times U(c)$ produces a compact (hence closed) subgroup
+with the same invariant subspaces and invariant tensors. Dropping closedness
+of $H$ encompasses arbitrary groups with unitary irreducible representations
+of dimensions $(a, b, c)$; as recalled in Remark~\ref{rem:general-groups},
+the two notions coincide and in fact extend to arbitrary finite-dimensional
+irreducible complex representations of any group.
+
+Our main theorem excludes the entire infinite codimension-two family
+$(n, n, n^2 - 2)$ for all $n \ge 3$, without imposing any closedness or
+compactness hypothesis on $H$.
+
+\begin{theorem}[{Codimension-two obstruction;
+  \leandecl{Mathoverflow254537.not\_realizable\_codim\_two}}]\label{thm:codim2}
+For every integer $n \ge 3$, there is no subgroup
+$H \le U(n) \times U(n) \times U(n^2 - 2)$ whose three restricted standard
+representations on $\CC^n$, $\CC^n$, and $\CC^{n^2 - 2}$ are all irreducible
+and admit a nonzero $H$-invariant vector in
+$(\CC^n \otimes \CC^n) \otimes \CC^{n^2 - 2}$.
+\end{theorem}
+
+Evaluating the slack (right-hand side minus left-hand side)
+of~\eqref{eq:crit-sq} and~\eqref{eq:crit-un} at $(a, b, c) = (n, n, n^2 - 2)$
+via the identities $\gcd(n, n) = n$ and
+$\gcd(n, n^2 - 2) = \gcd(n, n, n^2 - 2) = \gcd(n, 2) \in \{1, 2\}$ gives
+\begin{align}
+  \Delta_{\mathrm{sq}}(n)
+  &= \bigl(n^4 - 2 n^2 + n^2 + 2 \gcd(n, 2)^2\bigr)
+     - \bigl(2 n^2 + (n^2 - 2)^2 + \gcd(n, 2)^2\bigr) \notag\\
+  &= n^2 - 4 + \gcd(n, 2)^2, \label{eq:slack-sq}\\
+  \Delta_{\mathrm{un}}(n)
+  &= \bigl(n^4 - 2 n^2 + n + 2 \gcd(n, 2)\bigr)
+     - \bigl(2 n^2 + (n^2 - 2)^2 + \gcd(n, 2)\bigr) \notag\\
+  &= n - 4 + \gcd(n, 2). \label{eq:slack-un}
+\end{align}
+Hence $\Delta_{\mathrm{sq}}(n) \ge n^2 - 3 \ge 6 > 0$ for every $n \ge 3$,
+while $\Delta_{\mathrm{un}}(n) \ge 0$ for every $n \ge 3$ and
+$\Delta_{\mathrm{un}}(n) \ge 2 > 0$ for every $n \ge 4$ (at $n = 4$ we have
+$\gcd(4, 2) = 2$, and for $n \ge 5$ we have $n - 4 + \gcd(n, 2) \ge n - 3
+\ge 2$). Table~\ref{tab:codim2} records the first six triples of the family.
+
+\begin{table}[ht]
+\centering
+\caption{The codimension-two family $(n, n, n^2 - 2)$ for $2 \le n \le 7$.}
+\label{tab:codim2}
+\begin{tabular}{@{}rcrcrccc@{}}
+\toprule
+$n$ & $(n, n, n^2 - 2)$ & $\gcd(n, 2)$ & Squared~\eqref{eq:crit-sq} &
+$\Delta_{\mathrm{sq}}$ & Unsquared~\eqref{eq:crit-un} &
+$\Delta_{\mathrm{un}}$ & Realizable \\
+\midrule
+$2$ & $(2, 2, 2)$  & $2$ & $16 \le 20$     & $+4$  & $14 \le 14$     & $0$  & Yes ($S_3$) \\
+$3$ & $(3, 3, 7)$  & $1$ & $68 \le 74$     & $+6$  & $68 \le 68$     & $0$  & No \\
+$4$ & $(4, 4, 14)$ & $2$ & $232 \le 248$   & $+16$ & $230 \le 232$   & $+2$ & No \\
+$5$ & $(5, 5, 23)$ & $1$ & $580 \le 602$   & $+22$ & $580 \le 582$   & $+2$ & No \\
+$6$ & $(6, 6, 34)$ & $2$ & $1232 \le 1268$ & $+36$ & $1230 \le 1234$ & $+4$ & No \\
+$7$ & $(7, 7, 47)$ & $1$ & $2308 \le 2354$ & $+46$ & $2308 \le 2312$ & $+4$ & No \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Theorem~\ref{thm:codim2} immediately resolves both formulations of
+MathOverflow question~254537 in the negative, even under strict inequality
+and even when all three dimensions are prime and pairwise coprime (as at
+$(5, 5, 23)$, where the three dimensions are prime with $\gcd(5, 23) = 1$).
+
+\begin{corollary}[{Disproof of both sufficiency criteria;
+  \leandecl{Mathoverflow254537.mathoverflow\_254537} and
+  \leandecl{Mathoverflow254537.mathoverflow\_254537\_unsquared}}]\label{cor:disproof}
+\leavevmode
+\begin{enumerate}[label=\textup{(\arabic*)},leftmargin=2em]
+\item The squared LME dimension criterion~\eqref{eq:crit-sq} does not imply
+  realizability for positive integers $a, b, c$; every $(n, n, n^2 - 2)$
+  with $n \ge 3$ is a strict counterexample, beginning with $(3, 3, 7)$
+  ($68 < 74$).
+\item The unsquared dimension criterion~\eqref{eq:crit-un} does not imply
+  realizability for positive integers $a, b, c$; $(3, 3, 7)$ violates
+  sufficiency with equality ($68 = 68$), while every $(n, n, n^2 - 2)$ with
+  $n \ge 4$ violates sufficiency under strict inequality, including
+  $(4, 4, 14)$ ($230 < 232$) and $(5, 5, 23)$ ($580 < 582$).
+\end{enumerate}
+\end{corollary}
+
+We complement Theorem~\ref{thm:codim2} by establishing sharpness in both the
+dimension threshold $n \ge 3$ and the codimension $n^2 - c = 2$, and by
+classifying all realizable triples of the form $(3, 3, c)$.
+
+\begin{theorem}[{Sharpness and complete $(3, 3, c)$ classification; see
+  Table~\ref{tab:lean}}]\label{thm:sharp}
+\leavevmode
+\begin{enumerate}[label=\textup{(\arabic*)},leftmargin=2em]
+\item The triple $(2, 2, 2)$ is realizable via $S_3$ (\leandecl{Mathoverflow254537.realizable\_two\_two\_two}).
+\item For every integer $n \ge 1$, the codimension-zero triple
+  $(n, n, n^2)$ is realizable via $U(n) \times U(n)$ (\leandecl{Mathoverflow254537.realizable\_codim\_zero}).
+\item For every integer $n \ge 2$, the codimension-one triple
+  $(n, n, n^2 - 1)$ is realizable (via the adjoint action of $U(n)$ on
+  $\sll_n(\CC)$) (\leandecl{Mathoverflow254537.realizable\_codim\_one}).
+\item For every integer $c$ with $1 \le c \le 9$, the triple $(3, 3, c)$ is
+  realizable if and only if $c \ne 7$ (\leandecl{Mathoverflow254537.realizable\_three\_three\_iff}).
+\end{enumerate}
+\end{theorem}
+
+Theorem~\ref{thm:sharp}(4) corrects an unproved remark on page~22
+of~\cite{BLRVR2019}, following Corollary~3.6, where a computer search over
+small finite groups was summarized as realizing $(3, 3, d_3)$ for all
+$3 \le d_3 \le 9$. We emphasize that $(3, 3, 7)$ does admit LME states
+by~\cite[Theorem~1.1]{BLRVR2019} (with a positive-dimensional LME quotient),
+so none of the theorems of~\cite{BLRVR2019} is affected; only the remark
+that $(3, 3, 7)$ arises from a triple of irreducible representations fails.
+Whereas every $(3, 3, c)$ with $c \in \{1, 2, 3, 4, 5, 6, 8, 9\}$ is
+realizable (by explicit finite groups for $1 \le c \le 5$, and by $U(3)$ and
+$U(3) \times U(3)$ for $c \in \{6, 8, 9\}$), the triple $(3, 3, 7)$ cannot
+be realized by any finite, compact, or discrete group.
+
+\subsection*{Organization of the paper}
+Section~\ref{sec:reduction} reformulates tripartite invariant tensors in
+terms of irreducible subspaces of $M_{a, b}(\CC)$ under the unitary action
+$\alpha(g)(X) = \rho_a(g) X \rho_b(g)^{\TP}$ and establishes the
+low-dimension trapping lemma, matrix Schur's lemma, and the two-sided
+Parseval identity for invariant two-planes. Section~\ref{sec:proof} proves
+Theorem~\ref{thm:codim2} and Corollary~\ref{cor:disproof} by splitting into
+the cases where the orthogonal complement $U = W^\perp$ ($\dim_{\CC} U = 2$)
+is reducible or irreducible; in the irreducible case, trapping a
+six-dimensional product space inside $U$ (using $6 < 7 \le n^2 - 2$) embeds
+a nontrivial unital $*$-subalgebra $\mathcal{A}_0 \le M_n(\CC)$ faithfully
+into $M_2(\CC)$, and the three possible dimensions
+$\dim_{\CC} \mathcal{A}_0 \in \{4, 3, 2\}$ are ruled out by rank, radical
+semisimplicity, and matched block trapping. Section~\ref{sec:sharp} proves
+Theorem~\ref{thm:sharp}, including the explicit icosahedral constructions for
+$(3, 3, 4)$ and $(3, 3, 5)$. Section~\ref{sec:lean} documents the Lean~4
+formalization.
+
+\section{Reduction to an orthogonal two-plane in
+  \texorpdfstring{$M_n(\CC)$}{M\_n(C)}}\label{sec:reduction}
+
+Denote by $M_{a, b}(\CC)$ the space of $a \times b$ complex matrices and
+write $M_n(\CC) = M_{n, n}(\CC)$, equipped with the Hilbert--Schmidt
+(Frobenius) inner product
+\[
+  \langle X, Y \rangle
+  = \tr(X^* Y)
+  = \sum_{i=0}^{a-1} \sum_{j=0}^{b-1} \overline{X_{i, j}}\, Y_{i, j},
+\]
+where $X^* = \overline{X}^{\TP}$ is the conjugate transpose and $X^{\TP}$ is
+the transpose. All inner products are conjugate-linear in the first
+argument. Given unitary homomorphisms $\rho_a : G \to U(a)$ and
+$\rho_b : G \to U(b)$ from an arbitrary group $G$, define a representation
+$\alpha$ of $G$ on $M_{a, b}(\CC)$ by
+\begin{equation}\label{eq:alpha}
+  \alpha(g)(X) = \rho_a(g)\, X\, \rho_b(g)^{\TP}.
+\end{equation}
+Because $\rho_a(g)^* \rho_a(g) = I_a$ and
+$\overline{\rho_b(g)}\, \rho_b(g)^{\TP}
+= \overline{\rho_b(g) \rho_b(g)^*} = I_b$ (and similarly
+$\rho_b(g)^{\TP} \overline{\rho_b(g)} = I_b$), the action $\alpha$ is
+unitary with respect to the Hilbert--Schmidt inner product:
+\[
+  \langle \alpha(g) X, \alpha(g) Y \rangle
+  = \tr\bigl(\overline{\rho_b(g)} X^* \rho_a(g)^*
+      \rho_a(g) Y \rho_b(g)^{\TP}\bigr)
+  = \tr\bigl(X^* Y \rho_b(g)^{\TP} \overline{\rho_b(g)}\bigr)
+  = \langle X, Y \rangle.
+\]
+Consequently, for every $\alpha(G)$-invariant subspace
+$W \le M_{a, b}(\CC)$, its orthogonal complement
+\[
+  W^\perp
+  = \{X \in M_{a, b}(\CC) : \forall Y \in W,\ \langle Y, X \rangle = 0\}
+\]
+is also $\alpha(G)$-invariant and satisfies
+$M_{a, b}(\CC) = W \oplus W^\perp$.
+
+\begin{lemma}[Matrix reformulation of invariant tripartite tensors]\label{lem:matrix-reform}
+Let $G$ be a group and let $\rho_a : G \to U(a)$, $\rho_b : G \to U(b)$, and
+$\rho_c : G \to U(c)$ be unitary representations with $a, b, c \ge 1$. There
+is a $\CC$-linear isomorphism
+\[
+  \Phi : (\CC^a \otimes \CC^b) \otimes \CC^c
+  \xrightarrow{\;\sim\;} \bigl(\Fin\, c \to M_{a, b}(\CC)\bigr)
+\]
+sending $(x \otimes y) \otimes z$ to the tuple
+$k \mapsto z_k\, x y^{\TP}$.
+\begin{enumerate}[label=\textup{(\arabic*)},leftmargin=2em]
+\item If $v \ne 0$ is fixed by $(\rho_a \otimes \rho_b) \otimes \rho_c$ and
+  $\rho_c$ is irreducible, then the matrices $M_k = \Phi(v)(k)$
+  ($k \in \Fin\, c$) are linearly independent and their span
+  $W = \spn_{\CC}\{M_0, \dots, M_{c-1}\} \le M_{a, b}(\CC)$ is an
+  irreducible $c$-dimensional $\alpha(G)$-invariant subspace.
+\item Conversely, if $(B_0, \dots, B_{c-1})$ is a Hilbert--Schmidt
+  orthonormal basis of an irreducible $\alpha(G)$-invariant subspace
+  $W \le M_{a, b}(\CC)$, then
+  $\rho_c(g)_{k, \ell} = \overline{\langle B_k, \alpha(g) B_\ell \rangle}$
+  defines an irreducible unitary representation $\rho_c : G \to U(c)$
+  (continuous whenever $G$ is a topological group and $\rho_a, \rho_b$ are
+  continuous), and
+  \[
+    v = \Phi^{-1}(k \mapsto B_k)
+      = \sum_{k=0}^{c-1} \sum_{i=0}^{a-1} \sum_{j=0}^{b-1}
+          (B_k)_{i, j}\, (e_i \otimes e_j) \otimes e_k
+  \]
+  is a nonzero $G$-invariant vector in $(\CC^a \otimes \CC^b) \otimes \CC^c$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+The explicit inverse $\Phi^{-1}$ sends $(M_k)_{k \in \Fin\, c}$ to
+$\sum_{k, i, j} (M_k)_{i, j} (e_i \otimes e_j) \otimes e_k$; both composites
+equal the identity by checking on standard basis elements. On any pure
+tensor $(x \otimes y) \otimes z$, a direct entrywise expansion gives
+\[
+  \Phi\bigl((\rho_a(g) x \otimes \rho_b(g) y) \otimes \rho_c(g) z\bigr)(k)
+  = \sum_{\ell=0}^{c-1} \rho_c(g)_{k, \ell}\,
+      \alpha(g)\bigl(\Phi((x \otimes y) \otimes z)(\ell)\bigr),
+\]
+which extends to all of $(\CC^a \otimes \CC^b) \otimes \CC^c$ by linearity.
+
+For~(1), if $v$ is fixed by every $g \in G$, then applying the equivariance
+identity at $g^{-1}$ to $v = ((\rho_a(g) \otimes \rho_b(g)) \otimes
+\rho_c(g))(v)$ yields
+\begin{equation}\label{eq:intertwine}
+  \alpha(g)(M_k)
+  = \sum_{\ell=0}^{c-1} \rho_c(g^{-1})_{k, \ell}\, M_\ell
+  = \sum_{\ell=0}^{c-1} \overline{\rho_c(g)_{\ell, k}}\, M_\ell.
+\end{equation}
+Thus the linear map $T : \CC^c \to M_{a, b}(\CC)$,
+$T(u) = \sum_{k=0}^{c-1} u_k M_k$, intertwines the entrywise-conjugate
+representation $\overline{\rho_c}$ with $\alpha$:
+\[
+  \alpha(g)(T(u))
+  = \sum_{k, \ell} u_k \overline{\rho_c(g)_{\ell, k}}\, M_\ell
+  = T\bigl(\overline{\rho_c(g)}\, u\bigr).
+\]
+Since $\rho_c$ is irreducible, so is $\overline{\rho_c}$ (if $S \le \CC^c$
+is $\overline{\rho_c}$-invariant, then $\{\overline{u} : u \in S\}$ is a
+$\rho_c$-invariant $\CC$-subspace of the same triviality). Because $v \ne 0$
+and $\Phi$ is an isomorphism, $T \ne 0$, so $\ker T$ is a proper
+$\overline{\rho_c}$-invariant subspace of $\CC^c$ and therefore $\ker T = 0$.
+Hence $T$ is injective and $W = \im\, T$ is an irreducible $c$-dimensional
+$\alpha(G)$-invariant subspace of $M_{a, b}(\CC)$.
+
+For~(2), since $(B_k)_{k=0}^{c-1}$ is an orthonormal basis of $W$ and each
+$\alpha(g)$ restricts to a unitary operator on $W$, the matrix
+$C(g)_{k, \ell} = \langle B_k, \alpha(g) B_\ell \rangle$ satisfies
+$\alpha(g)(B_\ell) = \sum_{m=0}^{c-1} C(g)_{m, \ell} B_m$ and defines a
+homomorphism $C : G \to U(c)$. Entrywise conjugation gives a unitary
+homomorphism $\rho_c(g) = \overline{C(g)} \in U(c)$, whose entries are
+polynomial in those of $\rho_a(g)$ and $\rho_b(g)$ (hence continuous
+whenever $\rho_a, \rho_b$ are continuous). If $S \le \CC^c$ is a
+$\rho_c$-invariant subspace, then
+$\{\sum_{k=0}^{c-1} \overline{u_k} B_k : u \in S\}$ is an
+$\alpha(G)$-invariant subspace of $W$, so irreducibility of $W$ implies
+irreducibility of $\rho_c$. Finally, for each $k \in \Fin\, c$,
+\[
+  \sum_{\ell=0}^{c-1} \rho_c(g)_{k, \ell}\, \alpha(g)(B_\ell)
+  = \sum_{m=0}^{c-1} \Bigl(\sum_{\ell=0}^{c-1}
+      \overline{C(g)_{k, \ell}}\, C(g)_{m, \ell}\Bigr) B_m
+  = B_k
+\]
+since $C(g) C(g)^* = I_c$. Thus $v = \Phi^{-1}(k \mapsto B_k)$ is fixed by
+every $g \in G$, and $v \ne 0$ because $c \ge 1$ and $\langle B_0, B_0
+\rangle = 1$.
+\end{proof}
+
+Specializing to $(a, b, c) = (n, n, n^2 - 2)$ with $n \ge 3$, suppose that
+$W \le M_n(\CC)$ is an irreducible $\alpha(G)$-invariant subspace of
+dimension $n^2 - 2$, and set
+\begin{equation}\label{eq:U-def}
+  U = W^\perp \le M_n(\CC), \qquad \dim_{\CC} U = 2.
+\end{equation}
+Three elementary lemmas govern the relationship between $U$, $W$, and the
+irreducible factors $\rho_a, \rho_b$.
+
+\begin{lemma}[Low-dimension trapping]\label{lem:trapping}
+Suppose $M_n(\CC) = W \oplus U$ orthogonally, where $W$ is an irreducible
+$\alpha(G)$-invariant subspace of dimension $n^2 - 2$ and $U = W^\perp$.
+Every $\alpha(G)$-invariant subspace $S \le M_n(\CC)$ with
+$\dim_{\CC} S < n^2 - 2$ satisfies $S \le U$.
+\end{lemma}
+
+\begin{proof}
+Let $P_W : M_n(\CC) \to W$ denote the orthogonal projection onto $W$ along
+$M_n(\CC) = W \oplus U$. Because both $W$ and $U$ are $\alpha(G)$-invariant,
+$P_W$ commutes with $\alpha(g)$ for every $g \in G$. Hence $P_W(S)$ is an
+$\alpha(G)$-invariant subspace of $W$ of dimension
+$\dim_{\CC} P_W(S) \le \dim_{\CC} S < n^2 - 2 = \dim_{\CC} W$. By
+irreducibility of $W$, we must have $P_W(S) = 0$, so $S \le \ker P_W = U$.
+\end{proof}
+
+\begin{lemma}[Schur's lemma in matrix form]\label{lem:schur}
+Let $G$ be a group with $n \ge 1$, and let $\rho, \rho_a, \rho_b : G \to U(n)$
+be irreducible unitary representations.
+\begin{enumerate}[label=\textup{(\arabic*)},leftmargin=2em]
+\item If $T \in M_n(\CC)$ satisfies $\rho(g) T = T \rho(g)$ for all
+  $g \in G$, then $T = \lambda I_n$ for some $\lambda \in \CC$.
+\item The entrywise-conjugate representation $\overline{\rho} : G \to U(n)$
+  is irreducible; if $T \in M_n(\CC)$ satisfies
+  $\overline{\rho(g)}\, T\, \rho(g)^{\TP} = T$ for all $g \in G$, then
+  $T = \lambda I_n$ for some $\lambda \in \CC$.
+\item If $0 \ne X \in M_n(\CC)$ spans a one-dimensional
+  $\alpha(G)$-invariant subspace, say $\alpha(g)(X) = \chi(g) X$ for all
+  $g \in G$, then $|\chi(g)| = 1$ for all $g \in G$ and
+  $X^* X = X X^* = c I_n$ with $c = \langle X, X \rangle / n > 0$. In
+  particular, $c^{-1/2} X \in U(n)$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+For~(1), because $\CC$ is algebraically closed and $n \ge 1$, the
+characteristic polynomial of $T$ has a root $\lambda \in \CC$. Then
+$\ker(T - \lambda I_n)$ is a nonzero $\rho(G)$-invariant subspace of
+$\CC^n$, so irreducibility forces $\ker(T - \lambda I_n) = \CC^n$ and
+$T = \lambda I_n$. For~(2), irreducibility of $\overline{\rho}$ follows as
+in the proof of Lemma~\ref{lem:matrix-reform}(1); right-multiplying
+$\overline{\rho(g)} T \rho(g)^{\TP} = T$ by $\overline{\rho(g)}$ and using
+$\rho(g)^{\TP} \overline{\rho(g)} = I_n$ yields
+$\overline{\rho(g)} T = T \overline{\rho(g)}$, so~(1) applies. For~(3),
+unitarity of $\alpha(g)$ and $\langle X, X \rangle > 0$ give
+$|\chi(g)|^2 \langle X, X \rangle = \langle X, X \rangle$, whence
+$|\chi(g)| = 1$. Next, for every $g \in G$,
+\begin{align*}
+  \overline{\rho_b(g)} (X^* X) \rho_b(g)^{\TP}
+  &= \alpha(g)(X)^* \alpha(g)(X) = |\chi(g)|^2 X^* X = X^* X,\\
+  \rho_a(g) (X X^*) \rho_a(g)^*
+  &= \alpha(g)(X) \alpha(g)(X)^* = |\chi(g)|^2 X X^* = X X^*.
+\end{align*}
+Parts~(1) and~(2) yield $X^* X = c_1 I_n$ and $X X^* = c_2 I_n$, and taking
+traces gives $n c_1 = \tr(X^* X) = \tr(X X^*) = n c_2 = \langle X, X \rangle
+> 0$.
+\end{proof}
+
+\begin{lemma}[Two-sided Parseval identity for an invariant two-plane]\label{lem:parseval}
+Suppose $\rho_a, \rho_b : G \to U(n)$ are irreducible with $n \ge 1$, and
+let $(B_0, B_1)$ be a Hilbert--Schmidt orthonormal basis of a
+two-dimensional $\alpha(G)$-invariant subspace $U \le M_n(\CC)$. Then the
+rescaled basis matrices $A = \sqrt{n / 2}\, B_0$ and
+$B = \sqrt{n / 2}\, B_1$ satisfy
+\begin{equation}\label{eq:parseval}
+  A^* A + B^* B = I_n
+  \qquad \text{and} \qquad
+  A A^* + B B^* = I_n.
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+For each $g \in G$, $\alpha(g)$ acts on $(B_0, B_1)$ by a unitary matrix
+$u = (u_{j, k})_{j, k \in \{0, 1\}} \in U(2)$ via
+$\alpha(g)(B_k) = \sum_{j=0}^1 u_{j, k} B_j$. Using $u u^* = I_2$ (that is,
+$\sum_{k=0}^1 \overline{u_{j, k}}\, u_{\ell, k} = \delta_{j, \ell}$), we
+compute
+\[
+  \overline{\rho_b(g)} (B_0^* B_0 + B_1^* B_1) \rho_b(g)^{\TP}
+  = \sum_{k=0}^1 \alpha(g)(B_k)^* \alpha(g)(B_k)
+  = \sum_{j, \ell = 0}^1 \Bigl(\sum_{k=0}^1
+      \overline{u_{j, k}}\, u_{\ell, k}\Bigr) B_j^* B_\ell
+  = B_0^* B_0 + B_1^* B_1,
+\]
+and analogously
+$\rho_a(g) (B_0 B_0^* + B_1 B_1^*) \rho_a(g)^* = B_0 B_0^* + B_1 B_1^*$
+using $\sum_{k=0}^1 u_{j, k} \overline{u_{\ell, k}} = \delta_{j, \ell}$. By
+Lemma~\ref{lem:schur}(1)--(2), we obtain $B_0^* B_0 + B_1^* B_1 = \lambda_1
+I_n$ and $B_0 B_0^* + B_1 B_1^* = \lambda_2 I_n$. Taking traces gives
+$n \lambda_1 = n \lambda_2 = \langle B_0, B_0 \rangle + \langle B_1, B_1
+\rangle = 2$, and multiplying by $n / 2$ gives~\eqref{eq:parseval}.
+\end{proof}
+
+\begin{remark}[Arbitrary groups and general complex representations]\label{rem:general-groups}
+If $G$ is any group admitting finite-dimensional irreducible complex
+representations $\sigma_j : G \to \GL_{d_j}(\CC)$ ($j = 1, 2, 3$) whose
+tensor product fixes a nonzero vector $v$, then the joint image of $G$ in
+$\GL_{d_1}(\CC) \times \GL_{d_2}(\CC) \times \GL_{d_3}(\CC)$ acts completely
+reducibly on $\CC^{d_1} \oplus \CC^{d_2} \oplus \CC^{d_3}$, so its Zariski
+closure $\overline{G}$ is a complex reductive algebraic group whose three
+factor representations remain irreducible and still fix $v$. Choosing a
+maximal compact subgroup $K \le \overline{G}$ with Zariski-dense
+complexification and $K$-invariant Hermitian inner products embeds the image
+of $K$ as a closed subgroup of $U(d_1) \times U(d_2) \times U(d_3)$. Thus
+Theorem~\ref{thm:codim2} also rules out arbitrary finite-dimensional
+irreducible complex representations of dimensions $(n, n, n^2 - 2)$
+($n \ge 3$) of any group.
+\end{remark}
+
+\section{Proof of the codimension-two obstruction}\label{sec:proof}
+
+Let $n \ge 3$, let $G$ be a group with irreducible unitary representations
+$\rho_a, \rho_b : G \to U(n)$ and $\rho_c : G \to U(n^2 - 2)$, and suppose
+for contradiction that $((\rho_a \otimes \rho_b) \otimes \rho_c)$ fixes a
+nonzero tensor. By Lemma~\ref{lem:matrix-reform}(1), $M_n(\CC) = W \oplus U$
+orthogonally, where $W$ is an irreducible $\alpha(G)$-invariant subspace of
+dimension $n^2 - 2$ and $U = W^\perp$ is an $\alpha(G)$-invariant subspace
+of dimension $2$. Since $U$ is two-dimensional and unitary, either $U$
+contains a one-dimensional $\alpha(G)$-invariant subspace (and splits into
+two orthogonal invariant lines) or $U$ is irreducible. We eliminate these
+two cases in Subsections~\ref{subsec:case1} and~\ref{subsec:case2}.
+
+\subsection{Case 1: the orthogonal two-plane \texorpdfstring{$U$}{U} is
+  reducible}\label{subsec:case1}
+
+Suppose $U$ contains a one-dimensional $\alpha(G)$-invariant subspace $L_1$.
+Then $L_2 = U \cap L_1^\perp$ is also a one-dimensional $\alpha(G)$-invariant
+subspace and $U = L_1 \oplus L_2$ orthogonally. By Lemma~\ref{lem:schur}(3),
+we may choose unitary generators $X_1 \in L_1 \cap U(n)$ and
+$X_2 \in L_2 \cap U(n)$ satisfying $\alpha(g)(X_j) = \chi_j(g) X_j$ with
+$|\chi_j(g)| = 1$ ($j = 1, 2$), while orthogonality gives
+$\tr(X_1^* X_2) = 0$.
+
+Form the unitary matrix $M = X_1 X_2^* \in U(n)$. Using
+$\rho_b(g)^{\TP} \overline{\rho_b(g)} = I_n$, we obtain the twisted
+conjugation law
+\begin{equation}\label{eq:twist-M}
+  \rho_a(g)\, M\, \rho_a(g)^*
+  = \bigl(\rho_a(g) X_1 \rho_b(g)^{\TP}\bigr)
+    \bigl(\rho_a(g) X_2 \rho_b(g)^{\TP}\bigr)^*
+  = \chi_1(g) \overline{\chi_2(g)}\, M
+  = \eta(g)\, M,
+\end{equation}
+where $\eta = \chi_1 \overline{\chi_2} : G \to U(1)$ is a multiplicative
+character, together with
+\begin{equation}\label{eq:tr-M}
+  \tr(M) = \tr(X_1 X_2^*) = \tr(X_2^* X_1) = \overline{\tr(X_1^* X_2)} = 0.
+\end{equation}
+Since $M \in U(n)$ is nonzero and traceless, $M$ is not a scalar multiple of
+$I_n$, so $\eta$ is nontrivial by Lemma~\ref{lem:schur}(1). Moreover, for
+every integer $k \ge 0$,
+\begin{equation}\label{eq:Mk-line}
+  \alpha(g)(M^k X_1)
+  = \bigl(\rho_a(g) M \rho_a(g)^*\bigr)^k \alpha(g)(X_1)
+  = \eta(g)^k \chi_1(g)\, M^k X_1,
+\end{equation}
+so $\CC (M^k X_1)$ is an $\alpha(G)$-invariant subspace of $M_n(\CC)$ of
+dimension $1$. Since $n \ge 3$ implies $1 < 7 \le n^2 - 2$,
+Lemma~\ref{lem:trapping} forces
+\begin{equation}\label{eq:Mk-in-U}
+  M^k X_1 \in U = \CC X_1 \oplus \CC X_2
+  \qquad \text{for all } k \ge 0.
+\end{equation}
+Taking $k = 2$ and right-multiplying by $X_1^*$ yields a quadratic relation
+$M^2 = p I_n + q M$ for some $p, q \in \CC$ (since $X_2 X_1^* = M^*$ and
+$M \in \spn_{\CC}\{I_n, M^*\}$, or directly from
+$M^2 X_1 = p X_1 + q X_2 = p X_1 + q M^* X_1$, or by observing that
+$I_n = X_1 X_1^*$ and $M = X_1 X_2^*$ satisfy $X_2 = M^* X_1$, so
+$\{Y \in M_n(\CC) : Y X_1 \in U\}$ is two-dimensional and contains
+$I_n, M, M^2$, while $I_n$ and $M$ are linearly independent because
+$\tr(M) = 0 \ne n = \tr(I_n)$).
+
+Choose an eigenvalue $\lambda \in \CC$ of $M$ (which exists since $n \ge 3$,
+with $\lambda \ne 0$ since $M \in U(n)$). If $M w = \lambda w$ with
+$w \ne 0$, then~\eqref{eq:twist-M} gives
+$M (\rho_a(g)^* w) = \eta(g) \lambda (\rho_a(g)^* w)$, so $\eta(g) \lambda$
+is an eigenvalue of $M$ for every $g \in G$. Because every eigenvalue of $M$
+is a root of the quadratic polynomial $t^2 - q t - p$, we have
+$|\im(\eta)| \le 2$. As $\eta$ is nontrivial, $\im(\eta) = \{\pm 1\}$.
+
+Fix $g_0 \in G$ with $\eta(g_0) = -1$, so $\rho_a(g_0) M \rho_a(g_0)^* = -M$.
+Conjugating $M^2 = p I_n + q M$ by $\rho_a(g_0)$ yields
+$M^2 = (-M)^2 = p I_n - q M$, whence $2 q M = 0$, $q = 0$, and $M^2 = p I_n$
+with $p \ne 0$. Pick $\mu \in \CC \setminus \{0\}$ with $\mu^2 = p$ and set
+$N = \mu^{-1} M$; then $N^2 = I_n$, $\tr(N) = 0$, and
+$\rho_a(g) N \rho_a(g)^* = \eta(g) N$ for all $g \in G$. The complementary
+idempotents
+\[
+  E_+ = \tfrac{1}{2}(I_n + N), \qquad E_- = \tfrac{1}{2}(I_n - N)
+\]
+satisfy $E_+ + E_- = I_n$, $E_\pm^2 = E_\pm$, and $E_+ E_- = E_- E_+ = 0$,
+yielding $\CC^n = \im\, E_+ \oplus \im\, E_-$. Conjugation by $\rho_a(g_0)$
+interchanges $E_+$ and $E_-$, so $\rho_a(g_0)$ restricts to a linear
+isomorphism $\im\, E_+ \xrightarrow{\sim} \im\, E_-$. Writing
+$d = \dim_{\CC}(\im\, E_+) = \dim_{\CC}(\im\, E_-)$, we have $n = 2 d$, and
+therefore $d \ge 2$ since $n \ge 3$.
+
+Now define the subspace
+\begin{equation}\label{eq:Splus}
+  S_+ = \{Y X_1 : Y \in M_n(\CC),\ Y N = N Y\} \le M_n(\CC).
+\end{equation}
+For any $g \in G$ and any $Y \in M_n(\CC)$ commuting with $N$, let
+$Y' = \rho_a(g) Y \rho_a(g)^*$. Since $\eta(g) \in \{\pm 1\}$ implies
+$\rho_a(g)^* N \rho_a(g) = \eta(g) N$, we have
+\[
+  Y' N
+  = \rho_a(g) Y \bigl(\rho_a(g)^* N \rho_a(g)\bigr) \rho_a(g)^*
+  = \eta(g)\, \rho_a(g) N Y \rho_a(g)^*
+  = N Y',
+\]
+and hence
+$\alpha(g)(Y X_1) = Y' \alpha(g)(X_1) = \chi_1(g)\, Y' X_1 \in S_+$. Thus
+$S_+$ is $\alpha(G)$-invariant. Every matrix $Y$ commuting with $N$
+preserves $\im\, E_+$ and $\im\, E_-$ independently
+($Y = E_+ Y E_+ + E_- Y E_-$), and right multiplication by $X_1 \in U(n)$ is
+a linear isomorphism, so
+\[
+  \dim_{\CC} S_+ = d^2 + d^2 = 2 d^2 = \frac{n^2}{2}.
+\]
+Because $d \ge 2$, we have $2 d^2 \ge 8 > 2$ and hence
+\[
+  2 = \dim_{\CC} U < 2 d^2 < 4 d^2 - 2 = n^2 - 2.
+\]
+Lemma~\ref{lem:trapping} forces $S_+ \le U$, contradicting
+$\dim_{\CC} S_+ > \dim_{\CC} U$. This rules out Case~1.
+
+\subsection{Case 2: the orthogonal two-plane \texorpdfstring{$U$}{U} is
+  irreducible}\label{subsec:case2}
+
+Suppose now that $U$ is irreducible under $\alpha(G)$ (in fact only
+$\dim_{\CC} U = 2$ and $\alpha(G)$-invariance of $U$ are required below).
+Choose a Hilbert--Schmidt orthonormal basis $(B_0, B_1)$ of $U$ and set
+$A = \sqrt{n / 2}\, B_0$ and $B = \sqrt{n / 2}\, B_1$. Then $(A, B)$ is a
+basis of $U$ satisfying the two-sided Parseval
+identities~\eqref{eq:parseval} of Lemma~\ref{lem:parseval} together with
+\begin{equation}\label{eq:AB-orth}
+  \tr(A^* A) = \tr(B^* B) = \frac{n}{2},
+  \qquad
+  \tr(A^* B) = \tr(B^* A) = 0.
+\end{equation}
+Define the three traceless matrices
+\begin{equation}\label{eq:VR-def}
+  R_1 = A^* A - B^* B, \qquad R_2 = A^* B, \qquad R_3 = B^* A,
+\end{equation}
+and let $V_R = \spn_{\CC}\{R_1, R_2, R_3\} \le M_n(\CC)$.
+
+\subsubsection*{Step 1: properties of \texorpdfstring{$V_R$}{V\_R}}
+Write $C_0 = A$ and $C_1 = B$. The space $V_R$ consists precisely of all
+contractions $R(\sigma) = \sum_{j, k = 0}^1 \sigma_{j, k} C_j^* C_k$ as
+$\sigma$ ranges over the traceless $2 \times 2$ matrices $\sll_2(\CC)$,
+since $R_1, R_2, R_3$ correspond to the basis elements
+$\bigl(\begin{smallmatrix} 1 & 0 \\ 0 & -1 \end{smallmatrix}\bigr)$,
+$\bigl(\begin{smallmatrix} 0 & 1 \\ 0 & 0 \end{smallmatrix}\bigr)$, and
+$\bigl(\begin{smallmatrix} 0 & 0 \\ 1 & 0 \end{smallmatrix}\bigr)$ of
+$\sll_2(\CC)$. For each $g \in G$, $\alpha(g)$ acts on $(C_0, C_1)$ by a
+unitary matrix $u \in U(2)$ via
+$\alpha(g)(C_k) = \sum_{p=0}^1 u_{p, k} C_p$, so
+\[
+  \overline{\rho_b(g)}\, R(\sigma)\, \rho_b(g)^{\TP}
+  = \sum_{j, k = 0}^1 \sigma_{j, k}\, \alpha(g)(C_j)^* \alpha(g)(C_k)
+  = R(u^* \sigma u) \in V_R
+\]
+because $\tr(u^* \sigma u) = \tr(\sigma) = 0$. Furthermore, $R_1^* = R_1$,
+$R_2^* = R_3$, and $R_3^* = R_2$, so $V_R$ is closed under conjugate
+transpose; every $Y \in V_R$ has $\tr(Y) = 0$ by~\eqref{eq:AB-orth}; and
+$V_R \ne 0$: if $R_1 = R_2 = R_3 = 0$, then combining $A^* A - B^* B = 0$
+with $A^* A + B^* B = I_n$ would yield $A^* A = B^* B = \frac{1}{2} I_n$, so
+$2 A^*$ is a left inverse of $A$ and $A^* B = 0$ forces
+$B = 2 A^* A B = 0$, contradicting $B^* B = \frac{1}{2} I_n$ ($n \ge 3$).
+
+\subsubsection*{Step 2: right-multiplication trapping
+  \texorpdfstring{$U \cdot V_R \subseteq U$}{U V\_R in U}}
+Consider the product subspace
+\begin{equation}\label{eq:S6}
+  S_6 = \spn_{\CC}\{X Y : X \in U,\ Y \in V_R\}
+      = \spn_{\CC}\{A R_1, A R_2, A R_3, B R_1, B R_2, B R_3\}
+      \le M_n(\CC).
+\end{equation}
+For any $g \in G$, $X \in U$, and $Y \in V_R$, inserting
+$I_n = \rho_b(g)^{\TP} \overline{\rho_b(g)}$ gives
+\[
+  \alpha(g)(X Y)
+  = \rho_a(g) X Y \rho_b(g)^{\TP}
+  = \bigl(\rho_a(g) X \rho_b(g)^{\TP}\bigr)
+    \bigl(\overline{\rho_b(g)} Y \rho_b(g)^{\TP}\bigr)
+  \in S_6
+\]
+by Step~1, so $S_6$ is $\alpha(G)$-invariant. Since $S_6$ is spanned by six
+matrices and $n \ge 3$, we have
+\[
+  \dim_{\CC} S_6 \le 6 < 7 \le n^2 - 2,
+\]
+where the strict inequality $6 < 7$ at $n = 3$ is the sharp threshold
+separating $n \ge 3$ from $n = 2$. By Lemma~\ref{lem:trapping}, $S_6 \le U$;
+equivalently,
+\begin{equation}\label{eq:UVR}
+  X Y \in U \qquad \text{for all } X \in U \text{ and } Y \in V_R.
+\end{equation}
+
+\subsubsection*{Step 3: faithful embedding of the right-stabilizer
+  \texorpdfstring{$*$}{*}-algebra into \texorpdfstring{$M_2(\CC)$}{M\_2(C)}}
+The two-sided right stabilizer
+\[
+  \mathcal{A}_{\mathrm{stab}}
+  = \{Y \in M_n(\CC) : U Y \subseteq U \text{ and } U Y^* \subseteq U\}
+\]
+is a unital $*$-closed $\CC$-subalgebra of $M_n(\CC)$ containing $V_R$ by
+Step~1 and~\eqref{eq:UVR}. Let
+$\mathcal{A}_0 = \CC[V_R] \le \mathcal{A}_{\mathrm{stab}}$ denote the unital
+$\CC$-subalgebra of $M_n(\CC)$ generated by $V_R$. Because $V_R$ is
+$*$-closed and invariant under
+$Y \mapsto \overline{\rho_b(g)} Y \rho_b(g)^{\TP}$ (which is a unital
+$\CC$-algebra automorphism of $M_n(\CC)$ for every $g \in G$), structural
+induction shows that $\mathcal{A}_0$ is $*$-closed, satisfies
+$U \mathcal{A}_0 \subseteq U$, and is invariant under
+$Y \mapsto \overline{\rho_b(g)} Y \rho_b(g)^{\TP}$ for every $g \in G$.
+
+Define $\varphi : \mathcal{A}_0 \to M_2(\CC)$ by expanding right
+multiplication by $Y \in \mathcal{A}_0$ in the basis $(A, B)$ of $U$:
+\begin{equation}\label{eq:phi}
+  A Y = \varphi(Y)_{0, 0}\, A + \varphi(Y)_{0, 1}\, B,
+  \qquad
+  B Y = \varphi(Y)_{1, 0}\, A + \varphi(Y)_{1, 1}\, B.
+\end{equation}
+For $Y, Z \in \mathcal{A}_0$, expanding $A (Y Z) = (A Y) Z$ and
+$B (Y Z) = (B Y) Z$ verifies $\varphi(Y Z) = \varphi(Y) \varphi(Z)$, so
+$\varphi$ is a unital $\CC$-algebra homomorphism. Moreover, $\varphi$ is
+injective: if $\varphi(Y) = 0$, then $A Y = B Y = 0$, and the first Parseval
+identity in~\eqref{eq:parseval} yields
+\[
+  Y = (A^* A + B^* B) Y = A^* (A Y) + B^* (B Y) = 0.
+\]
+Hence $\dim_{\CC} \mathcal{A}_0 \le \dim_{\CC} M_2(\CC) = 4$. On the other
+hand, $\mathcal{A}_0$ contains $I_n$ (with $\tr(I_n) = n \ne 0$) and a
+nonzero traceless matrix in $V_R$, so $\dim_{\CC} \mathcal{A}_0 \ge 2$.
+Therefore $\dim_{\CC} \mathcal{A}_0 \in \{4, 3, 2\}$. We eliminate each
+value in turn.
+
+\subsubsection*{Subcase 2a: \texorpdfstring{$\dim_{\CC} \mathcal{A}_0 = 4$}{dim A\_0 = 4}}
+In this case $\varphi : \mathcal{A}_0 \xrightarrow{\sim} M_2(\CC)$ is a
+unital $\CC$-algebra isomorphism. Let $e_{j, k} \in \mathcal{A}_0$
+($j, k \in \{0, 1\}$) be the preimages of the four standard matrix units of
+$M_2(\CC)$. They satisfy $e_{00} + e_{11} = I_n$, $e_{00} e_{11} =
+e_{11} e_{00} = 0$, $e_{01} e_{10} = e_{00}$, $e_{10} e_{01} = e_{11}$, and
+$e_{11} e_{10} = e_{10}$, while~\eqref{eq:phi} gives
+\[
+  A e_{00} = A, \qquad A e_{01} = B.
+\]
+Write $r_0 = \rk(e_{00})$ and $r_1 = \rk(e_{11})$. From
+$e_{01} e_{10} = e_{00}$ and $e_{11} e_{10} = e_{10}$ we get
+$r_0 \le \rk(e_{10}) \le r_1$, and symmetrically $r_1 \le r_0$, so
+$r_0 = r_1$. Since $e_{00}$ and $e_{11}$ are complementary idempotents,
+$r_0 + r_1 = n$, so $n = 2 r_0$ and $r_0 = n / 2 < n$. On the other hand,
+for every $w \in \CC^n$, the second Parseval identity
+in~\eqref{eq:parseval} and $B = A e_{01}$ yield
+\[
+  w = (A A^* + B B^*) w = A\bigl(A^* w + e_{01} B^* w\bigr),
+\]
+so $A$ is surjective and $\rk(A) = n$. This contradicts
+$n = \rk(A) = \rk(A e_{00}) \le \rk(e_{00}) = r_0 = n / 2$.
+
+\subsubsection*{Subcase 2b: \texorpdfstring{$\dim_{\CC} \mathcal{A}_0 = 3$}{dim A\_0 = 3}}
+Here $\mathcal{B} = \varphi(\mathcal{A}_0)$ is a three-dimensional unital
+subalgebra of $M_2(\CC)$, and its traceless part
+$\mathcal{B}_0 = \{M \in \mathcal{B} : \tr(M) = 0\}$ is a two-dimensional
+subspace of $\sll_2(\CC)$. Choose a basis $(P, Q)$ of $\mathcal{B}_0$. By
+the Cayley--Hamilton theorem, every $Z \in \mathcal{B}_0$ satisfies
+$Z^2 = -\det(Z)\, I_2$. Since the binary quadratic form
+$(s, t) \mapsto \det(s P + t Q)$ has a nontrivial zero $(s, t) \ne (0, 0)$
+over $\CC$, there exists a nonzero nilpotent element
+$N = s P + t Q \in \mathcal{B}_0$ with $N^2 = 0$.
+
+Fix a basis $(f_1, f_2)$ of $\CC^2$ with $N f_1 = 0$ and $N f_2 = f_1$, so
+that $N = \bigl(\begin{smallmatrix} 0 & 1 \\ 0 & 0 \end{smallmatrix}\bigr)$
+in this basis. For any $M = \bigl(\begin{smallmatrix} a & b \\ c & d
+\end{smallmatrix}\bigr) \in \mathcal{B}$, we have
+$N M = \bigl(\begin{smallmatrix} c & d \\ 0 & 0 \end{smallmatrix}\bigr) \in
+\mathcal{B}$. If $c \ne 0$, then $I_2, N, N M, M \in \mathcal{B}$ are
+linearly independent (checking the $(2, 1)$-, $(2, 2)$-, $(1, 1)$-, and
+$(1, 2)$-entries in order), contradicting $\dim_{\CC} \mathcal{B} = 3$.
+Hence $c = 0$ for every $M \in \mathcal{B}$, so
+$N M = \bigl(\begin{smallmatrix} 0 & d \\ 0 & 0 \end{smallmatrix}\bigr)$
+satisfies $(N M)^2 = 0$ for all $M \in \mathcal{B}$.
+
+Pulling back via the isomorphism $\varphi : \mathcal{A}_0 \xrightarrow{\sim}
+\mathcal{B}$, the nonzero matrix $Y_N = \varphi^{-1}(N) \in \mathcal{A}_0$
+satisfies $(Y_N Z)^2 = 0$ for every $Z \in \mathcal{A}_0$. Since
+$\mathcal{A}_0$ is $*$-closed, we may take $Z = Y_N^* \in \mathcal{A}_0$ to
+get $(Y_N Y_N^*)^2 = 0$. As $Y_N Y_N^*$ is self-adjoint,
+$\langle Y_N Y_N^*, Y_N Y_N^* \rangle = \tr\bigl((Y_N Y_N^*)^2\bigr) = 0$,
+forcing $Y_N Y_N^* = 0$, and hence
+$\langle Y_N, Y_N \rangle = \tr(Y_N^* Y_N) = \tr(Y_N Y_N^*) = 0$, which
+contradicts $Y_N \ne 0$. (Conceptually, $\mathcal{A}_0$ is a
+finite-dimensional complex $*$-algebra and therefore semisimple, whereas
+every three-dimensional unital subalgebra of $M_2(\CC)$ is a Borel
+subalgebra with a nonzero nilpotent radical.)
+
+\subsubsection*{Subcase 2c: \texorpdfstring{$\dim_{\CC} \mathcal{A}_0 = 2$}{dim A\_0 = 2}}
+Here the traceless subspace
+$\mathcal{A}_0^0 = \{Y \in \mathcal{A}_0 : \tr(Y) = 0\}$ is one-dimensional,
+$*$-closed, contains all of $V_R$, and satisfies
+$\mathcal{A}_0 = \CC I_n \oplus \mathcal{A}_0^0$. Passing to either
+$\frac{1}{2}(Y + Y^*)$ or $\frac{1}{2 i}(Y - Y^*)$ for a nonzero generator
+$Y \in \mathcal{A}_0^0$, we obtain a nonzero Hermitian matrix
+$Y_0 \in \mathcal{A}_0^0$ ($Y_0^* = Y_0$, $\tr(Y_0) = 0$). Because
+$\mathcal{A}_0^0 = \CC Y_0$ is preserved by the trace-preserving unitary
+action $Y \mapsto \overline{\rho_b(g)} Y \rho_b(g)^{\TP}$, there is a
+multiplicative character $\varepsilon : G \to U(1)$ with
+\begin{equation}\label{eq:Y0-char}
+  \overline{\rho_b(g)}\, Y_0\, \rho_b(g)^{\TP} = \varepsilon(g)\, Y_0
+  \qquad \text{for all } g \in G.
+\end{equation}
+Taking conjugate transposes in~\eqref{eq:Y0-char} and using $Y_0^* = Y_0 \ne
+0$ yields $\overline{\varepsilon(g)} = \varepsilon(g)$, so
+$\varepsilon(g) \in \{\pm 1\}$ for all $g \in G$; since $Y_0$ is traceless
+and nonzero, $\varepsilon$ is nontrivial by Lemma~\ref{lem:schur}(2).
+Squaring~\eqref{eq:Y0-char} shows that
+$\overline{\rho_b(g)} Y_0^2 \rho_b(g)^{\TP} = \varepsilon(g)^2 Y_0^2 = Y_0^2$
+for all $g \in G$, so Lemma~\ref{lem:schur}(2) gives $Y_0^2 = c I_n$ with
+$c = \tr(Y_0^2) / n = \langle Y_0, Y_0 \rangle / n > 0$. Setting
+$J = c^{-1/2} Y_0 \in \mathcal{A}_0^0$ produces a traceless Hermitian
+involution satisfying
+\begin{equation}\label{eq:J-props}
+  J^* = J, \qquad J^2 = I_n, \qquad \tr(J) = 0, \qquad
+  \overline{\rho_b(g)}\, J\, \rho_b(g)^{\TP} = \varepsilon(g)\, J
+  \quad (\forall g \in G).
+\end{equation}
+The orthogonal projections $P_+ = \frac{1}{2}(I_n + J)$ and
+$P_- = \frac{1}{2}(I_n - J)$ are interchanged by $\overline{\rho_b(g_1)}$
+whenever $\varepsilon(g_1) = -1$, so they have equal rank $m = \rk(P_+) =
+\rk(P_-)$ with $n = 2 m$; since $n \ge 3$, we have $m \ge 2$ and $n \ge 4$.
+
+Because $\varphi$ is injective and $J \ne \pm I_n$, the involution
+$\varphi(J) \in M_2(\CC)$ has both $+1$ and $-1$ as eigenvalues. Thus $U$
+splits into one-dimensional eigenspaces for right multiplication by $J$,
+with nonzero generators satisfying $U_+ J = U_+$ and $U_- J = -U_-$
+(equivalently, $U_+ P_+ = U_+$, $U_+ P_- = 0$, $U_- P_- = U_-$, and
+$U_- P_+ = 0$). Automatically
+$U_+^* U_- = (U_+ P_+)^* (U_- P_-) = P_+ U_+^* U_- P_-$ has trace
+$\tr(U_+^* U_-) = \tr(U_+^* U_- P_- P_+) = 0$, so $U_+$ and $U_-$ are
+Hilbert--Schmidt orthogonal. Normalize $U_+$ and $U_-$ so that
+$\langle U_+, U_+ \rangle = \langle U_-, U_- \rangle = m = n / 2$.
+Applying Lemma~\ref{lem:parseval} to the orthonormal basis
+$(m^{-1/2} U_+, m^{-1/2} U_-)$ yields $U_+^* U_+ + U_-^* U_- = I_n$ and
+$U_+ U_+^* + U_- U_-^* = I_n$. Multiplying $U_+^* U_+ + U_-^* U_- = P_+ +
+P_-$ on the right by $P_+$ and $P_-$ gives
+\begin{equation}\label{eq:Upm}
+  U_+^* U_+ = P_+, \qquad U_-^* U_- = P_-, \qquad
+  U_+ U_+^* + U_- U_-^* = I_n.
+\end{equation}
+Consequently, $Q_+ = U_+ U_+^*$ and $Q_- = U_- U_-^*$ are self-adjoint
+idempotents ($Q_+^2 = U_+ P_+ U_+^* = Q_+$ and analogously $Q_-^2 = Q_-$)
+satisfying $Q_+ + Q_- = I_n$, $Q_+ Q_- = Q_- Q_+ = 0$, and
+$\rk(Q_\pm) = \tr(Q_\pm) = \tr(P_\pm) = m$. Hence
+$K = Q_+ - Q_- = U_+ U_+^* - U_- U_-^*$ is a traceless Hermitian involution
+($K^* = K$, $K^2 = I_n$, $\tr(K) = 0$) on the left factor.
+
+For any $g \in G$, left-multiplying the last identity in~\eqref{eq:J-props}
+by $\rho_b(g)^{\TP}$ gives
+$J \rho_b(g)^{\TP} = \varepsilon(g) \rho_b(g)^{\TP} J$, and since
+$\varepsilon(g) \in \{\pm 1\}$ we have
+$\rho_b(g)^{\TP} J = \varepsilon(g) J \rho_b(g)^{\TP}$. Therefore
+\[
+  \alpha(g)(U_\pm)\, J
+  = \rho_a(g) U_\pm \rho_b(g)^{\TP} J
+  = \varepsilon(g)\, \rho_a(g) (U_\pm J) \rho_b(g)^{\TP}
+  = \pm \varepsilon(g)\, \alpha(g)(U_\pm).
+\]
+Because $\alpha(g)$ preserves Hilbert--Schmidt norms on
+$U = \CC U_+ \oplus \CC U_-$, we obtain $\alpha(g)(U_\pm) = \mu_\pm(g) U_\pm$
+when $\varepsilon(g) = +1$ and $\alpha(g)(U_\pm) = \mu_\pm(g) U_\mp$ when
+$\varepsilon(g) = -1$, with $|\mu_\pm(g)| = 1$ in both cases. Computing
+$\rho_a(g) Q_\pm \rho_a(g)^* = \alpha(g)(U_\pm) \alpha(g)(U_\pm)^*$ yields
+$\rho_a(g) Q_\pm \rho_a(g)^* = Q_\pm$ when $\varepsilon(g) = +1$ and
+$\rho_a(g) Q_\pm \rho_a(g)^* = Q_\mp$ when $\varepsilon(g) = -1$; that is,
+\begin{equation}\label{eq:K-char}
+  \rho_a(g)\, K\, \rho_a(g)^* = \varepsilon(g)\, K
+  \qquad \text{for all } g \in G,
+\end{equation}
+with the \emph{same} sign character $\varepsilon : G \to \{\pm 1\}$ as
+in~\eqref{eq:J-props}.
+
+Finally, consider the matched block subspace
+\begin{equation}\label{eq:Sblock}
+  S_{\mathrm{block}}
+  = \{Z \in M_n(\CC) : K Z = Z J\}
+  = Q_+ M_n(\CC) P_+ \oplus Q_- M_n(\CC) P_-
+  \le M_n(\CC).
+\end{equation}
+For every $g \in G$ and $Z \in S_{\mathrm{block}}$,
+combining~\eqref{eq:K-char}, $K Z = Z J$, the commutation identity
+$J \rho_b(g)^{\TP} = \varepsilon(g) \rho_b(g)^{\TP} J$, and
+$\varepsilon(g)^2 = 1$ gives
+\[
+  K\, \alpha(g)(Z)
+  = \varepsilon(g)\, \rho_a(g) K Z \rho_b(g)^{\TP}
+  = \varepsilon(g)\, \rho_a(g) Z J \rho_b(g)^{\TP}
+  = \varepsilon(g)^2\, \rho_a(g) Z \rho_b(g)^{\TP} J
+  = \alpha(g)(Z)\, J,
+\]
+so $S_{\mathrm{block}}$ is $\alpha(G)$-invariant. Since
+$\rk(Q_\pm) = \rk(P_\pm) = m$ with $m \ge 2$, its dimension satisfies
+\[
+  2 = \dim_{\CC} U < 8 \le 2 m^2
+    = \dim_{\CC} S_{\mathrm{block}} < 4 m^2 - 2 = n^2 - 2.
+\]
+Lemma~\ref{lem:trapping} again forces $S_{\mathrm{block}} \le U$,
+contradicting $\dim_{\CC} S_{\mathrm{block}} > \dim_{\CC} U$. This eliminates
+Subcase~2c, completes Case~2, and proves Theorem~\ref{thm:codim2}.
+
+\begin{proof}[Proof of Corollary~\ref{cor:disproof}]
+For~(1), $(a, b, c) = (3, 3, 7)$ satisfies~\eqref{eq:crit-sq} strictly
+($3^2 + 3^2 + 7^2 + 1^2 = 68 < 74 = 63 + 3^2 + 1^2 + 1^2$), and more
+generally $(n, n, n^2 - 2)$ satisfies~\eqref{eq:crit-sq} strictly for all
+$n \ge 3$ by~\eqref{eq:slack-sq}, yet is not realizable by
+Theorem~\ref{thm:codim2}. For~(2), every $(n, n, n^2 - 2)$ with $n \ge 3$
+satisfies~\eqref{eq:crit-un} by~\eqref{eq:slack-un} (with strict inequality
+for all $n \ge 4$, e.g.\ $(5, 5, 23)$ where $580 < 582$), and is not
+realizable by Theorem~\ref{thm:codim2}.
+\end{proof}
+
+\section{Sharpness and the complete \texorpdfstring{$(3, 3, c)$}{(3, 3, c)}
+  classification}\label{sec:sharp}
+
+To construct closed-subgroup realizations from
+Lemma~\ref{lem:matrix-reform}(2), let $G$ be either a finite group or a
+compact topological group, let $\rho_a : G \to U(a)$ and
+$\rho_b : G \to U(b)$ be (continuous) irreducible unitary representations,
+and let $(B_0, \dots, B_{c-1})$ be a Hilbert--Schmidt orthonormal basis of
+an irreducible $\alpha(G)$-invariant subspace $W \le M_{a, b}(\CC)$. Define
+$\rho_c : G \to U(c)$ and $v \ne 0$ as in Lemma~\ref{lem:matrix-reform}(2),
+and let $H \le U(a) \times U(b) \times U(c)$ be the image of the
+homomorphism $g \mapsto (\rho_a(g), \rho_b(g), \rho_c(g))$. Then $H$ is
+closed (either finite in a Hausdorff space or compact by continuity), its
+three restricted standard representations are irreducible, and $v$ is fixed
+by every $h \in H$, proving that $(a, b, c)$ is realizable. Note that each
+unitary group $U(n)$ is itself compact, being closed and entrywise bounded
+($|U_{i, j}| \le 1$ since $\sum_i |U_{i, j}|^2 = 1$) inside
+$M_n(\CC) \cong \CC^{n^2}$. Throughout this section $E_{p, q}$ denotes the
+standard matrix unit with $1$ in position $(p, q)$ (indexed from $0$) and
+$0$ elsewhere.
+
+\subsection{Sharpness in dimension and codimension}\label{subsec:sharp-dim}
+
+\begin{proof}[Proof of Theorem~\ref{thm:sharp}\textup{(1)--(3)}]
+\emph{Part~\textup{(1)}: $(2, 2, 2)$ via $S_3$.}
+Set $\omega = (-1 + i \sqrt{3}) / 2$ and let $G \le U(2)$ be the subgroup of
+order~$6$ generated by $g_0 = \mathrm{diag}(\omega, \omega^2)$ and the swap
+matrix $g_1 = \bigl(\begin{smallmatrix} 0 & 1 \\ 1 & 0
+\end{smallmatrix}\bigr)$, which satisfy $g_0^3 = g_1^2 = I_2$ and
+$g_1 g_0 = g_0^2 g_1$ (so $G = \{g_0^r g_1^s : r \in \{0, 1, 2\},\
+s \in \{0, 1\}\} \cong S_3$). Take $\rho_a = \rho_b$ to be the inclusion
+$G \hookrightarrow U(2)$, which is irreducible because the distinct
+eigenvalues $\omega \ne \omega^2$ of $g_0$ separate the two coordinate lines
+and $g_1$ swaps them. The orthonormal diagonal matrices $B_0 = E_{1, 1}$ and
+$B_1 = E_{0, 0}$ satisfy $\alpha(g_0)(B_0) = \omega B_0$,
+$\alpha(g_0)(B_1) = \omega^2 B_1$, and $\alpha(g_1)(B_0) = B_1$, so
+$W = \spn_{\CC}\{B_0, B_1\}$ is an irreducible two-dimensional
+$\alpha(G)$-invariant subspace of $M_2(\CC)$, realizing $(2, 2, 2)$. (In the
+notation of Subsection~\ref{subsec:case1},
+$U = W^\perp = \CC E_{0, 1} \oplus \CC E_{1, 0}$ gives
+$M = \mathrm{diag}(1, -1)$ and $\dim_{\CC} S_+ = 2 = n^2 - 2$, illustrating
+why Lemma~\ref{lem:trapping} fails at $n = 2$.)
+
+\emph{Part~\textup{(2)}: $(n, n, n^2)$ for all $n \ge 1$ via
+$U(n) \times U(n)$.}
+Take the compact group $G = U(n) \times U(n)$ with coordinate projections
+$\rho_a(U_1, U_2) = U_1$ and $\rho_b(U_1, U_2) = U_2$, and take
+$W = M_n(\CC)$ with its standard orthonormal basis
+$\{E_{i, j} : i, j \in \Fin\, n\}$. Both $\rho_a$ and $\rho_b$ are
+irreducible. If $S \le M_n(\CC)$ is a nonzero $\alpha(G)$-invariant subspace
+containing $X$ with $X_{p, q} \ne 0$, let $S_r \in U(n)$ be the diagonal
+reflection with $-1$ in entry $(r, r)$ and $+1$ elsewhere; then
+$\frac{1}{4}\bigl(X - S_p X - X S_q + S_p X S_q\bigr) = X_{p, q} E_{p, q}
+\in S$, so $E_{p, q} \in S$, and applying permutation unitaries on both
+sides produces every $E_{i, j} \in S$, proving $S = M_n(\CC)$.
+
+\emph{Part~\textup{(3)}: $(n, n, n^2 - 1)$ for all $n \ge 2$ via $U(n)$.}
+Take the compact group $G = U(n)$ with continuous irreducible
+representations $\rho_a(U) = U$ and $\rho_b(U) = \overline{U}$, so
+$\alpha(U)(X) = U X U^*$ is the unitary adjoint action. It preserves the
+$(n^2 - 1)$-dimensional traceless hyperplane
+$\sll_n(\CC) = \{X \in M_n(\CC) : \tr(X) = 0\}$, which has an explicit
+Hilbert--Schmidt orthonormal basis consisting of the $n - 1$ generalized
+Gell-Mann diagonal matrices
+\[
+  \frac{1}{\sqrt{(r + 1)(r + 2)}}
+  \Bigl(\sum_{j=0}^{r} E_{j, j} - (r + 1) E_{r+1, r+1}\Bigr)
+  \qquad (0 \le r \le n - 2)
+\]
+together with the $n(n - 1)$ off-diagonal matrix units $E_{p, q}$
+($p \ne q$). Let $S \le \sll_n(\CC)$ be a nonzero $\Ad(U(n))$-invariant
+subspace and choose $0 \ne X \in S$. If $X$ is diagonal, then
+$\tr(X) = 0$ and $X \ne 0$ imply $X_{p, p} \ne X_{q, q}$ for some $p \ne q$;
+conjugating $X$ by the two-plane Hadamard unitary $H_{p, q} \in U(n)$ equal
+to $\frac{1}{\sqrt{2}}\bigl(\begin{smallmatrix} 1 & 1 \\ 1 & -1
+\end{smallmatrix}\bigr)$ on $\spn_{\CC}\{e_p, e_q\}$ and the identity on all
+other basis vectors produces a matrix in $S$ with $(p, q)$-entry
+$\frac{1}{2}(X_{p, p} - X_{q, q}) \ne 0$. Thus $S$ always contains a matrix
+$Y$ with $Y_{p, q} \ne 0$ for some $p \ne q$. For $r \in \Fin\, n$, let
+$D_r \in U(n)$ denote the diagonal unitary with $i$ in entry $(r, r)$ and
+$1$ elsewhere. Applying the three $\Ad(U(n))$-preserving steps
+$Y_1 = Y - \Ad(D_p)(Y)$ (killing all entries outside row~$p$ and column~$p$,
+multiplying row~$p$ off the diagonal by $1 - i$ and column~$p$ off the
+diagonal by $1 + i$), $Y_2 = Y_1 - i\, \Ad(D_p)(Y_1)$ (killing column~$p$
+and multiplying row~$p$ off the diagonal by $1 - i^2 = 2$), and
+$Y_3 = Y_2 - \Ad(D_q)(Y_2)$ (killing every remaining entry except $(p, q)$
+and multiplying $(p, q)$ by $1 + i$) yields
+$Y_3 = 2(1 - i)(1 + i) Y_{p, q} E_{p, q} = 4 Y_{p, q} E_{p, q} \in S$,
+whence $E_{p, q} \in S$. Conjugation by permutation unitaries yields every
+off-diagonal $E_{r, s} \in S$ ($r \ne s$), and
+$\Ad(H_{p, q})(E_{p, q} + E_{q, p}) = E_{p, p} - E_{q, q} \in S$ for all
+$p \ne q$, spanning all of $\sll_n(\CC)$.
+\end{proof}
+
+\subsection{Complete classification of \texorpdfstring{$(3, 3, c)$}{(3, 3, c)}
+  for \texorpdfstring{$1 \le c \le 9$}{1 <= c <= 9}}\label{subsec:33c}
+
+Table~\ref{tab:33c} summarizes all nine triples $(3, 3, c)$ with
+$1 \le c \le 9$, their values under~\eqref{eq:crit-sq}
+and~\eqref{eq:crit-un}, and a realizing group whenever $c \ne 7$. Every
+$1 \le c \le 9$ satisfies the squared LME criterion~\eqref{eq:crit-sq}, and
+$c = 7$ is the unique non-realizable value.
+
+\begin{table}[ht]
+\centering
+\caption{Complete classification of $(3, 3, c)$ for $1 \le c \le 9$.}
+\label{tab:33c}
+\begin{tabular}{@{}rcccl@{}}
+\toprule
+$c$ & Squared~\eqref{eq:crit-sq} & Unsquared~\eqref{eq:crit-un} &
+Realizable & Realizing group and subspace of $M_3(\CC)$ \\
+\midrule
+$1$ & $20 \le 20$   & $20 > 14$   & Yes &
+  $A_4 \le \SO(3)$: $\CC I_3 \subset 3 \otimes 3$ \\
+$2$ & $23 \le 29$   & $23 \le 23$ & Yes &
+  $(\ZZ/2)^2 \rtimes S_3 \le O(3)$: traceless diagonal $2 \subset 3 \otimes 3$ \\
+$3$ & $36 \le 54$   & $30 \le 36$ & Yes &
+  $A_4 \le \SO(3)$: $\Lambda^2(\CC^3) \subset 3 \otimes 3$ \\
+$4$ & $35 \le 47$   & $35 \le 41$ & Yes &
+  $A_5 \le \SO(3) \times \SO(3)$: $W_4 \subset 3 \otimes 3'$ \\
+$5$ & $44 \le 56$   & $44 \le 50$ & Yes &
+  $A_5 \le \SO(3) \times \SO(3)$: $W_5 \subset 3 \otimes 3'$ \\
+$6$ & $63 \le 81$   & $57 \le 63$ & Yes &
+  $U(3)$: $\Sym^2(\CC^3) \subset 3 \otimes 3$ \\
+$7$ & $68 \le 74$   & $68 \le 68$ & No  &
+  Impossible for all groups (Theorem~\ref{thm:codim2}, $n = 3$) \\
+$8$ & $83 \le 83$   & $83 > 77$   & Yes &
+  $U(3)$: $\sll_3(\CC) \subset 3 \otimes \overline{3}$ \\
+$9$ & $108 \le 108$ & $102 > 90$  & Yes &
+  $U(3) \times U(3)$: $M_3(\CC) = 3 \otimes 3$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{proof}[Proof of Theorem~\ref{thm:sharp}\textup{(4)}]
+Non-realizability of $(3, 3, 7)$ is the case $n = 3$ of
+Theorem~\ref{thm:codim2}, while realizability of $(3, 3, 8)$ and $(3, 3, 9)$
+is the case $n = 3$ of Theorem~\ref{thm:sharp}(3) and~(2). It remains to
+exhibit realizations of $(3, 3, c)$ for $c \in \{1, 2, 3, 4, 5, 6\}$.
+
+Set $D_1 = \mathrm{diag}(1, -1, -1)$, $D_2 = \mathrm{diag}(-1, 1, -1)$,
+$D_3 = \mathrm{diag}(-1, -1, 1)$, and let $C \in \SO(3)$ be the cyclic
+permutation matrix sending $e_j \mapsto e_{j + 1 \bmod 3}$
+(so $C_{i, j} = \delta_{i, j + 1 \bmod 3}$ and $C D_1 C^{-1} = D_2$). Every
+subgroup of $U(3)$ containing $D_1$ and $C$ acts irreducibly on $\CC^3$:
+given any nonzero vector $x$ in an invariant subspace, the four diagonal
+matrices $\{I_3, D_1, D_2, D_3\}$ project onto a nonzero coordinate of $x$,
+giving $e_j$, and powers of $C$ carry $e_j$ to all three standard basis
+vectors. Moreover, $A_4 = \langle D_1, C \rangle$ has order~$12$ and lies in
+the finite group of $3 \times 3$ signed permutation matrices (of
+order~$48$).
+
+\emph{Cases $c = 1, 2, 3, 6$.}
+\begin{itemize}[leftmargin=1.8em]
+\item For $c = 1$, take $G = A_4 = \langle D_1, C \rangle$ with
+  $\rho_a = \rho_b$ the inclusion into $U(3)$ and $B_0 = \frac{1}{\sqrt{3}}
+  I_3$, which satisfies $\langle B_0, B_0 \rangle = 1$ and
+  $\alpha(g)(B_0) = B_0$ for all $g \in A_4$.
+\item For $c = 2$, adjoin to $A_4$ the transposition matrix $T_{01}$
+  swapping $e_0$ and $e_1$ (forming a subgroup $G_{24} \cong (\ZZ/2)^2
+  \rtimes S_3$ of order~$24$ inside the signed permutation group), with
+  $\rho_a = \rho_b$. The orthonormal traceless diagonal matrices
+  $B_0 = \frac{1}{\sqrt{2}}(E_{0, 0} - E_{1, 1})$ and
+  $B_1 = \frac{1}{\sqrt{6}}(E_{0, 0} + E_{1, 1} - 2 E_{2, 2})$ are fixed by
+  $\alpha(D_1)$, while $\alpha(T_{01})$ acts as $\mathrm{diag}(-1, 1)$ and
+  $\alpha(C)$ acts by the $2 \pi / 3$ rotation matrix
+  $\bigl(\begin{smallmatrix} -1/2 & -\sqrt{3}/2 \\ \sqrt{3}/2 & -1/2
+  \end{smallmatrix}\bigr)$, which has no common eigenvector with
+  $\mathrm{diag}(-1, 1)$; hence $\spn_{\CC}\{B_0, B_1\}$ is irreducible.
+\item For $c = 3$, take $G = A_4 = \langle D_1, C \rangle$ with
+  $\rho_a = \rho_b$ and the orthonormal basis
+  $B_0 = \frac{1}{\sqrt{2}}(E_{1, 2} - E_{2, 1})$,
+  $B_1 = \frac{1}{\sqrt{2}}(E_{2, 0} - E_{0, 2})$,
+  $B_2 = \frac{1}{\sqrt{2}}(E_{0, 1} - E_{1, 0})$ of $\Lambda^2(\CC^3)$.
+  Here $\alpha(D_1)$ acts as $\mathrm{diag}(1, -1, -1)$ and $\alpha(C)$ acts
+  as $C$, so $\Lambda^2(\CC^3)$ is irreducible by the criterion above.
+\item For $c = 6$, take the compact group $G = U(3)$ with continuous
+  irreducible representations $\rho_a(U) = \rho_b(U) = U$, so
+  $\alpha(U)(X) = U X U^{\TP}$ acts by unitary congruence on the
+  six-dimensional symmetric subspace
+  $\Sym^2(\CC^3) = \{X \in M_3(\CC) : X^{\TP} = X\}$, equipped with the
+  orthonormal basis $\{E_{0, 0}, E_{1, 1}, E_{2, 2}\} \cup
+  \{\frac{1}{\sqrt{2}}(E_{p, q} + E_{q, p}) : 0 \le p < q \le 2\}$. Given
+  any nonzero invariant subspace $S \le \Sym^2(\CC^3)$ and $0 \ne X \in S$,
+  if all diagonal entries of $X$ vanish then $X_{p, q} = X_{q, p} \ne 0$ for
+  some $p < q$ and Hadamard congruence $H_{p, q} X H_{p, q}^{\TP} \in S$ has
+  $(p, p)$-entry $X_{p, q} \ne 0$; thus $S$ contains a matrix $Y$ with
+  $Y_{p, p} \ne 0$. With $D_p = \mathrm{diag}(1, \dots, i, \dots, 1)$ ($i$ in slot~$p$) and
+  $D_p^2 = \mathrm{diag}(1, \dots, -1, \dots, 1)$, the two congruence steps
+  $Y_1 = Y - D_p Y D_p^{\TP}$ (killing all entries outside row~$p$ and
+  column~$p$, multiplying $(p, p)$ by $1 - i^2 = 2$ and off-diagonal entries
+  in row or column~$p$ by $1 - i$) and $Y_2 = Y_1 + D_p^2 Y_1 (D_p^2)^{\TP}$
+  (killing those off-diagonal entries and doubling $(p, p)$) yield
+  $Y_2 = 4 Y_{p, p} E_{p, p} \in S$, whence $E_{p, p} \in S$. Permutation matrices
+  yield $E_{0, 0}, E_{1, 1}, E_{2, 2} \in S$, and
+  $H_{0, 1}(E_{0, 0} - E_{1, 1}) H_{0, 1}^{\TP} = E_{0, 1} + E_{1, 0} \in S$
+  followed by permutation matrices yields every $E_{p, q} + E_{q, p} \in S$,
+  proving $S = \Sym^2(\CC^3)$.
+\end{itemize}
+
+\emph{Icosahedral cases $c = 4$ and $c = 5$.}
+Let $\phi = (1 + \sqrt{5}) / 2$ and $\psi = (\sqrt{5} - 1) / 2 = \phi^{-1}$,
+and define the two real symmetric orthogonal involutions
+\begin{equation}\label{eq:J12}
+  J_1 = \frac{1}{2}
+  \begin{pmatrix}
+    -1   & \phi & \psi \\
+    \phi & \psi & 1    \\
+    \psi & 1    & -\phi
+  \end{pmatrix},
+  \qquad
+  J_2 = \frac{1}{2}
+  \begin{pmatrix}
+    -1    & -\psi & -\phi \\
+    -\psi & -\phi & 1     \\
+    -\phi & 1     & \psi
+  \end{pmatrix},
+\end{equation}
+interchanged by Galois conjugation $\sqrt{5} \mapsto -\sqrt{5}$. Direct
+computation shows $J_k^{\TP} = J_k$, $J_k^2 = I_3$, $\det J_k = 1$, and
+$(C J_k)^5 = I_3$, with $\tr(C J_1) = \phi$ and $\tr(C J_2) = -\psi$. Let
+$G_{60} \le U(3) \times U(3)$ be the subgroup generated by
+$g_D = (D_1, D_1)$, $g_C = (C, C)$, and $g_J = (J_1, J_2)$, realizing the
+two inequivalent three-dimensional irreducible representations $3$ and $3'$
+of the alternating group $A_5$; both factor projections are irreducible
+since they contain $D_1$ and $C$. Writing $K_4 = \{I_3, D_1, D_2, D_3\}$ and
+$A_4 = \{k C^r : k \in K_4,\ r \in \{0, 1, 2\}\}$ embedded diagonally in
+$U(3) \times U(3)$, the five right-coset representatives $R_0 = (I_3, I_3)$,
+$R_1 = g_J$, $R_2 = g_J (D_1, D_1)$, $R_3 = g_J (D_2, D_2)$, and
+$R_4 = g_J (D_3, D_3)$ satisfy the simultaneous closure identities (valid on
+both $J_1$ and $J_2$)
+\begin{align*}
+  g_J (D_1, D_1) g_J &= (D_1, D_1)\, R_2, &
+  g_J g_C &= (D_3 C^2, D_3 C^2)\, R_4,\\
+  g_J (D_2, D_2) g_J &= (D_2 C, D_2 C)\, R_4, &
+  g_J (D_3, D_3) g_J &= (D_1 C^2, D_1 C^2)\, R_3.
+\end{align*}
+Hence the $60$-element set $\{(a, a) R_s : a \in A_4,\ 0 \le s \le 4\}$
+contains $(I_3, I_3)$ and is closed under right multiplication by $g_D$,
+$g_C$, $g_J$ and their inverses, establishing finiteness of $G_{60}$ (with
+$|G_{60}| = 60$).
+
+Set
+\[
+  \alpha_0 = \frac{5 - \sqrt{5}}{\sqrt{60}},
+  \qquad
+  \beta_0 = \frac{5 + \sqrt{5}}{\sqrt{60}},
+  \qquad
+  \alpha_0^2 + \beta_0^2 = 1.
+\]
+Under $\alpha(G_{60})$, the nine-dimensional space
+$M_3(\CC) \cong 3 \otimes 3'$ decomposes orthogonally as $W_4 \oplus W_5$
+into irreducible summands of dimensions $4$ and $5$:
+\begin{enumerate}[label=\textup{(\roman*)},leftmargin=2.2em]
+\item \emph{Four-dimensional summand $W_4$ ($c = 4$).} The four matrices
+  \begin{align*}
+    B^{(4)}_0 &= \frac{1}{\sqrt{3}} I_3, &
+    B^{(4)}_1 &= \beta_0 E_{1, 0} + \alpha_0 E_{0, 1},\\
+    B^{(4)}_2 &= \beta_0 E_{2, 1} + \alpha_0 E_{1, 2}, &
+    B^{(4)}_3 &= \beta_0 E_{0, 2} + \alpha_0 E_{2, 0}
+  \end{align*}
+  are Hilbert--Schmidt orthonormal. In this basis, $\alpha(g_D)$ acts as
+  $\mathrm{diag}(1, -1, 1, -1)$, $\alpha(g_C)$ fixes $B^{(4)}_0$ and cycles
+  $B^{(4)}_1 \mapsto B^{(4)}_2 \mapsto B^{(4)}_3 \mapsto B^{(4)}_1$, and
+  $\alpha(g_J)$ acts by the symmetric orthogonal involution
+  \[
+    \frac{1}{4}
+    \begin{pmatrix}
+      -1        & -\sqrt{5} & -\sqrt{5} &  \sqrt{5} \\
+      -\sqrt{5} & -1        & -1        & -3        \\
+      -\sqrt{5} & -1        &  3        &  1        \\
+       \sqrt{5} & -3        &  1        & -1
+    \end{pmatrix}.
+  \]
+  Thus $W_4 = \spn_{\CC}\{B^{(4)}_0, B^{(4)}_1, B^{(4)}_2, B^{(4)}_3\}$ is
+  $\alpha(G_{60})$-invariant. Under the subgroup
+  $\langle g_D, g_C \rangle \cong A_4$, $W_4$ splits into the two
+  non-isomorphic irreducible summands $L = \CC B^{(4)}_0$ and
+  $V_3 = \spn_{\CC}\{B^{(4)}_1, B^{(4)}_2, B^{(4)}_3\}$, so every
+  $\langle g_D, g_C \rangle$-invariant subspace of $W_4$ lies in
+  $\{0, L, V_3, W_4\}$; neither $L$ nor $V_3$ is preserved by $\alpha(g_J)$
+  since $-\sqrt{5} / 4 \ne 0$, proving that $W_4$ is irreducible and
+  realizing $(3, 3, 4)$.
+
+\item \emph{Five-dimensional summand $W_5$ ($c = 5$).} The five matrices
+  \[
+    B^{(5)}_0 = \frac{1}{\sqrt{2}}(E_{0, 0} - E_{1, 1}),
+    \qquad
+    B^{(5)}_1 = \frac{1}{\sqrt{6}}(E_{0, 0} + E_{1, 1} - 2 E_{2, 2}),
+  \]
+  \[
+    B^{(5)}_2 = \alpha_0 E_{1, 0} - \beta_0 E_{0, 1}, \quad
+    B^{(5)}_3 = \alpha_0 E_{2, 1} - \beta_0 E_{1, 2}, \quad
+    B^{(5)}_4 = \alpha_0 E_{0, 2} - \beta_0 E_{2, 0}
+  \]
+  are Hilbert--Schmidt orthonormal (and orthogonal to $W_4$). In this basis,
+  $\alpha(g_D)$ acts as $\mathrm{diag}(1, 1, -1, 1, -1)$, $\alpha(g_C)$ acts
+  on $V_2 = \spn_{\CC}\{B^{(5)}_0, B^{(5)}_1\}$ by the $2 \pi / 3$ rotation
+  $\bigl(\begin{smallmatrix} -1/2 & -\sqrt{3}/2 \\ \sqrt{3}/2 & -1/2
+  \end{smallmatrix}\bigr)$ while cycling
+  $B^{(5)}_2 \mapsto B^{(5)}_3 \mapsto B^{(5)}_4 \mapsto B^{(5)}_2$, and
+  $\alpha(g_J)$ acts by the symmetric orthogonal involution
+  \[
+    \begin{pmatrix}
+      1/4          & \sqrt{3}/4     & -\sqrt{3/8}    & \sqrt{3/8}     & 0          \\
+      \sqrt{3}/4   & -1/4           & 1/(2\sqrt{2})  & 1/(2\sqrt{2})  & 1/\sqrt{2} \\
+      -\sqrt{3/8}  & 1/(2\sqrt{2})  & 1/2            & 1/2            & 0          \\
+      \sqrt{3/8}   & 1/(2\sqrt{2})  & 1/2            & 0              & -1/2       \\
+      0            & 1/\sqrt{2}     & 0              & -1/2           & 1/2
+    \end{pmatrix}.
+  \]
+  Hence $W_5 = \spn_{\CC}\{B^{(5)}_0, \dots, B^{(5)}_4\}$ is
+  $\alpha(G_{60})$-invariant. Under $\langle g_D, g_C \rangle \cong A_4$,
+  $W_5$ is the multiplicity-free direct sum of the two nontrivial
+  one-dimensional characters $L_\pm = \CC(B^{(5)}_0 \mp i B^{(5)}_1)$
+  (with $\alpha(g_C)$-eigenvalues $e^{\pm 2 \pi i / 3}$) and the irreducible
+  three-dimensional summand
+  $V_3' = \spn_{\CC}\{B^{(5)}_2, B^{(5)}_3, B^{(5)}_4\}$. Neither $L_+$,
+  $L_-$, nor $V_2 = L_+ \oplus L_-$ is preserved by $\alpha(g_J)$ (since the
+  $B^{(5)}_4$-coordinate of $\alpha(g_J)(B^{(5)}_0 \mp i B^{(5)}_1)$ is
+  $\mp i / \sqrt{2} \ne 0$, and $\alpha(g_J)(B^{(5)}_1)$ has nonzero
+  $B^{(5)}_4$-coordinate $1 / \sqrt{2}$), while $V_3'$ and $L_\pm \oplus
+  V_3'$ fail to be preserved because the orthogonal complement of any
+  $\alpha(G_{60})$-invariant subspace of $W_5$ is also
+  $\alpha(G_{60})$-invariant. Therefore $W_5$ is irreducible, realizing
+  $(3, 3, 5)$ and completing the proof. \qedhere
+\end{enumerate}
+\end{proof}
+
+\section{Lean 4 formalization}\label{sec:lean}
+
+All definitions, auxiliary lemmas, and main theorems of this paper are
+formalized from first principles in Lean~4 over Mathlib in the single module
+\texttt{Mathoverflow254537.lean} (6,367 lines, namespace
+\leandecl{Mathoverflow254537}), using seven fine-grained Mathlib imports and
+no custom axioms. Every exported theorem depends solely on the three
+standard foundational axioms \texttt{propext}, \texttt{Classical.choice},
+and \texttt{Quot.sound}, with no use of computational reflection or elevated
+heartbeat limits. Table~\ref{tab:lean} maps the twelve public declarations
+to their exact line numbers and the corresponding results in
+Sections~\ref{sec:intro}--\ref{sec:sharp}.
+
+\begin{table}[ht]
+\centering
+\caption{Public declarations in \texttt{Mathoverflow254537.lean}.}
+\label{tab:lean}
+\begin{tabular}{@{}lrl@{}}
+\toprule
+Declaration & Line & Result / content \\
+\midrule
+\leandecl{Unitary}                     & 6237 &
+  Unitary group $U(n) \le M_n(\CC)$ \\
+\leandecl{standardRepresentation}      & 6240 &
+  Standard action of $U(n)$ on $\CC^n$ \\
+\leandecl{dimensionCriterion}          & 6248 &
+  Squared LME inequality~\eqref{eq:crit-sq} \\
+\leandecl{unsquaredDimensionCriterion} & 6254 &
+  Unsquared inequality~\eqref{eq:crit-un} \\
+\leandecl{Realizable}                  & 6261 &
+  Closed-subgroup realizability (Definition~\ref{def:realizable}) \\
+\leandecl{not\_realizable\_codim\_two} & 6277 &
+  Theorem~\ref{thm:codim2}: $(n, n, n^2 - 2)$ excluded for $n \ge 3$ \\
+\leandecl{realizable\_two\_two\_two}   & 6297 &
+  Theorem~\ref{thm:sharp}(1): $(2, 2, 2)$ via $S_3$ \\
+\leandecl{realizable\_codim\_zero}     & 6302 &
+  Theorem~\ref{thm:sharp}(2): $(n, n, n^2)$ for $n \ge 1$ \\
+\leandecl{realizable\_codim\_one}      & 6307 &
+  Theorem~\ref{thm:sharp}(3): $(n, n, n^2 - 1)$ for $n \ge 2$ \\
+\leandecl{realizable\_three\_three\_iff} & 6313 &
+  Theorem~\ref{thm:sharp}(4): $(3, 3, c)$ iff $c \ne 7$ ($1 \le c \le 9$) \\
+\leandecl{mathoverflow\_254537}        & 6335 &
+  Corollary~\ref{cor:disproof}(1): disproof of~\eqref{eq:crit-sq} \\
+\leandecl{mathoverflow\_254537\_unsquared} & 6357 &
+  Corollary~\ref{cor:disproof}(2): disproof of~\eqref{eq:crit-un} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Theorems~\ref{thm:codim2} and~\ref{thm:sharp} naturally suggest the broader
+problem of characterizing all triples $(a, b, c)$ satisfying the LME
+criterion~\eqref{eq:crit-sq} that fail to be realizable by irreducible
+unitary representations, and in particular of extending the trapping and
+right-stabilizer analysis of Section~\ref{sec:proof} to higher fixed
+codimensions $k = n^2 - c \ge 3$.
+
+\begin{thebibliography}{9}
+\raggedright
+
+\bibitem{BLRVR2019}
+J.~Bryan, S.~Leutheusser, Z.~Reichstein, and M.~Van Raamsdonk, \emph{Locally
+  maximally entangled states of multipart quantum systems}, Quantum
+  \textbf{3} (2019), 115, \url{https://doi.org/10.22331/q-2019-01-06-115},
+  arXiv:1801.03508.
+
+\bibitem{BRVR2018}
+J.~Bryan, Z.~Reichstein, and M.~Van Raamsdonk, \emph{Existence of locally
+  maximally entangled quantum states via geometric invariant theory}, Ann.
+  Henri Poincare \textbf{19} (2018), no.~8, 2491--2511,
+  \url{https://doi.org/10.1007/s00023-018-0682-6}, arXiv:1708.01645.
+
+\bibitem{KempfNess1979}
+G.~Kempf and L.~Ness, \emph{The length of vectors in representation spaces},
+  in \emph{Algebraic Geometry} (Proc. Summer Meeting, Univ. Copenhagen,
+  Copenhagen, 1978), Lecture Notes in Math., vol.~732, Springer, Berlin,
+  1979, pp.~233--243, \url{https://doi.org/10.1007/BFb0066647}.
+
+\bibitem{MO254537}
+M.~Van Raamsdonk (user \texttt{Mark},
+  \url{https://mathoverflow.net/users/38386/mark}), \emph{Possible
+  dimensions for triples of unitary irreducible representations whose tensor
+  product contains the identity}, MathOverflow question~254537, posed
+  November~12, 2016, revised September~21, 2018,
+  \url{https://mathoverflow.net/questions/254537}.
+
+\bibitem{WDGC2013}
+M.~Walter, B.~Doran, D.~Gross, and M.~Christandl, \emph{Entanglement
+  polytopes: multiparticle entanglement from single-particle information},
+  Science \textbf{340} (2013), no.~6137, 1205--1208,
+  \url{https://doi.org/10.1126/science.1232957}.
+
+\end{thebibliography}
+
+\end{document}

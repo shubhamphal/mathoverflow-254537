@@ -1,0 +1,19 @@
+{
+  "challenge_module": "Challenge",
+  "solution_module": "Solution",
+  "theorem_names": [
+    "Mathoverflow254537.not_realizable_codim_two",
+    "Mathoverflow254537.realizable_two_two_two",
+    "Mathoverflow254537.realizable_codim_zero",
+    "Mathoverflow254537.realizable_codim_one",
+    "Mathoverflow254537.realizable_three_three_iff",
+    "Mathoverflow254537.mathoverflow_254537",
+    "Mathoverflow254537.mathoverflow_254537_unsquared"
+  ],
+  "permitted_axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+  ],
+  "enable_nanoda": true
+}
